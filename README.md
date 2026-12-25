@@ -24,6 +24,10 @@ Every script works completely standalone and includes `@updateURL` / `@downloadU
 > - If `Option+U` triggers a macOS dead key (`¨`) on your keyboard layout, open **N1 Mod Studio** with **`Ctrl+Shift+U`** or the corner `MOD STUDIO` button.
 > - On Japanese (JIS) Mac keyboards, keys like backtick `` ` `` or `\` can be remapped to any key you prefer using **N1 Mod Studio → Keybinds**.
 
+> **Mobile Notes:**
+> - Requires a mobile browser that supports userscripts (e.g., **Android**: Firefox / Edge / Kiwi + Tampermonkey; **iOS**: Safari + Userscripts / Stay).
+> - **Mobile column legend:** **Yes** = works on touchscreens (automatic or tap buttons); **Partial** = core features work on mobile, but some panels/controls need a keyboard or mouse; **No** = requires keyboard/mouse hotkeys (desktop only).
+
 ---
 
 ## Mod Catalog
@@ -36,21 +40,21 @@ Every script works completely standalone and includes `@updateURL` / `@downloadU
 
 ### Visuals & UI
 
-| Mod | Version | FPS Impact | Description | Install / Source |
-| :--- | :---: | :---: | :--- | :--- |
-| **Sanctum Glass UI Overhaul** | `4.2.0` | `Low` | Frosted glass HUD with celestial gold accents, sculpted relic HP bar with damage trail, and open astrolabe lobby styling. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) · [Source](mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) |
-| **True Enhanced Scoreboard** | `27.0.1` | `Very Low` | Hold `Tab` for a side-by-side cyber scoreboard showing team scores, K/D, flags, ping bars, and MVP. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) · [Source](mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) |
-| **N1 Emotes Lite** | `1.0.0` | `Very Low` | Lightweight single-ring emote wheel (hold `G` for 10 normal emotes: `BACKFLIP`, `SPIN`, `HYPE`, `GLITCH`, `ASCEND`, `GG`, `WAVE`, `VICTORY`, `AIRPLANE`, `ROBOT`) with real hand poses, front camera, and gear hiding. *(Visual only, your screen only.)* | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-emotes-lite.user.js) · [Source](mods/n1-emotes-lite.user.js) |
-| **N1 Victory Podium** | `1.0.0` | `Very Low` *(match end only)* | Match-end ceremony revealing the top 3 players on a hologram podium with celebration animations. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-podium.user.js) · [Source](mods/n1-podium.user.js) |
+| Mod | Version | FPS Impact | Mobile | Description | Install / Source |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **Sanctum Glass UI Overhaul** | `4.2.0` | `Low` | `Yes` | Frosted glass HUD with celestial gold accents, sculpted relic HP bar with damage trail, and open astrolabe lobby styling. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) · [Source](mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) |
+| **True Enhanced Scoreboard** | `27.0.1` | `Very Low` | `No` *(Tab key)* | Hold `Tab` for a side-by-side cyber scoreboard showing team scores, K/D, flags, ping bars, and MVP. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) · [Source](mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) |
+| **N1 Emotes Lite** | `1.0.0` | `Very Low` | `No` *(G + mouse)* | Lightweight single-ring emote wheel (hold `G` for 10 normal emotes: `BACKFLIP`, `SPIN`, `HYPE`, `GLITCH`, `ASCEND`, `GG`, `WAVE`, `VICTORY`, `AIRPLANE`, `ROBOT`) with real hand poses, front camera, and gear hiding. *(Visual only, your screen only.)* | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-emotes-lite.user.js) · [Source](mods/n1-emotes-lite.user.js) |
+| **N1 Victory Podium** | `1.0.0` | `Very Low` *(match end only)* | `Yes` | Match-end ceremony revealing the top 3 players on a hologram podium with celebration animations. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-podium.user.js) · [Source](mods/n1-podium.user.js) |
 
 ### Squad, Camera & Quality of Life
 
-| Mod | Version | FPS Impact | Description | Install / Source |
-| :--- | :---: | :---: | :--- | :--- |
-| **N1 Squad Guard** | `1.2.0` | `Very Low` | Client-side bugfix/workaround for Narrow One's squad match-split bug; lets you request a new squad code in-match and optionally keeps squad chat visible. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-squad-guard.user.js) · [Source](mods/n1-squad-guard.user.js) |
-| **Handy Utilities** | `1.4.0` | `Very Low` | Toggleable Tab-held info panel (your own position, facing, FPS, ping, own HP, session K/D — no opponent data) plus hit markers and headshot/kill sounds. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/handy-utilities.user.js) · [Source](mods/handy-utilities.user.js) |
-| **Always Third Person** | `1.0.1` | `Very Low` | Preserves Narrow One's built-in third-person view (`Y` key) automatically across respawns and round starts. Press `Shift+V` to cycle back / front / first person. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/always-third-person.user.js) · [Source](mods/always-third-person.user.js) |
-| **N1 Mod Studio** | `1.1.0` | `Very Low` | Universal HUD Layout Editor (safe 6px drag threshold, lock, undo, numeric X/Y/Scale, `+ Pick UI`, and **`Capture Key UI (3s)`** for Tab/hold-key panels) + Event-layer Keybind Remapper for any mod. Open with `Alt+U` (Mac: `Option+U`) or `Ctrl+Shift+U`. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-mod-studio.user.js) · [Source](mods/n1-mod-studio.user.js) |
+| Mod | Version | FPS Impact | Mobile | Description | Install / Source |
+| :--- | :---: | :---: | :---: | :--- | :--- |
+| **N1 Squad Guard** | `1.2.0` | `Very Low` | `Yes` | Client-side bugfix/workaround for Narrow One's squad match-split bug; lets you request a new squad code in-match and optionally keeps squad chat visible. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-squad-guard.user.js) · [Source](mods/n1-squad-guard.user.js) |
+| **Handy Utilities** | `1.4.0` | `Very Low` | `Partial` *(no Tab panel)* | Toggleable Tab-held info panel (your own position, facing, FPS, ping, own HP, session K/D — no opponent data) plus hit markers and headshot/kill sounds. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/handy-utilities.user.js) · [Source](mods/handy-utilities.user.js) |
+| **Always Third Person** | `1.0.1` | `Very Low` | `Yes` | Preserves Narrow One's built-in third-person view (`Y` key) automatically across respawns and round starts. Press `Shift+V` (or tap `🎥`) to cycle back / front / first person. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/always-third-person.user.js) · [Source](mods/always-third-person.user.js) |
+| **N1 Mod Studio** | `1.1.0` | `Very Low` | `Partial` *(PC recommended)* | Universal HUD Layout Editor (safe 6px drag threshold, lock, undo, numeric X/Y/Scale, `+ Pick UI`, and **`Capture Key UI (3s)`** for Tab/hold-key panels) + Event-layer Keybind Remapper for any mod. Open with `Alt+U` (Mac: `Option+U`) or `Ctrl+Shift+U`. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-mod-studio.user.js) · [Source](mods/n1-mod-studio.user.js) |
 
 ---
 
@@ -58,14 +62,14 @@ Every script works completely standalone and includes `@updateURL` / `@downloadU
 
 In addition to the public mods above, `shellne` maintains a separate **private, invite-only collection** of larger 3D, visual, and utility mods (not publicly downloadable):
 
-| Category / Mod | FPS Impact | Overview |
-| :--- | :---: | :--- |
-| **Custom Weapon Packs (4 themes)** | `Medium` | Standalone visual/audio weapon overhauls across 4 themes — **Sci-Fi Guns**, **Magic Circles**, **Divine Relics**, and **Enchanted Bows** — each paired with custom melee weapons and animations. |
-| **N1 Emotes — Full Edition** | `Low` *(Medium in effects)* | Expanded emote pack featuring 24 emotes (including 10 cinematic ultimates), quick triggers, and full-scene **World Realms** visual transformations. *(Client-side only.)* |
-| **3D Locker Room** | `Very Low` *(menu only)* | Interactive 3D gallery in the main menu to inspect all of your skin presets up close. |
-| **Moonlit Night Overhaul** | `High` | Full shader-pack style night atmosphere overhaul for Narrow One maps. |
-| **Performance & Comfort Suite** | `Very Low` *(FPS Boost)* | Graphics scaling, visual comfort tweaks, and in-match performance/session diagnostics. |
-| **N1 Minimap / Radar** | `Low` | Fair-play cyber minimap showing map layout, teammates, and flags *(never shows enemies in live matches)*. |
+| Category / Mod | FPS Impact | Mobile | Overview |
+| :--- | :---: | :---: | :--- |
+| **Custom Weapon Packs (4 themes)** | `Medium` | `Yes` *(PC for hotkeys)* | Standalone visual/audio weapon overhauls across 4 themes — **Sci-Fi Guns**, **Magic Circles**, **Divine Relics**, and **Enchanted Bows** — each paired with custom melee weapons and animations. |
+| **N1 Emotes — Full Edition** | `Low` *(Medium in effects)* | `No` *(keyboard/mouse)* | Expanded emote pack featuring 24 emotes (including 10 cinematic ultimates), quick triggers, and full-scene **World Realms** visual transformations. *(Client-side only.)* |
+| **3D Locker Room** | `Very Low` *(menu only)* | `Partial` *(tap presets only)* | Interactive 3D gallery in the main menu to inspect all of your skin presets up close. |
+| **Moonlit Night Overhaul** | `High` | `Partial` *(heavy GPU)* | Full shader-pack style night atmosphere overhaul for Narrow One maps. |
+| **Performance & Comfort Suite** | `Very Low` *(FPS Boost)* | `Partial` *(no Tab panels)* | Graphics scaling, visual comfort tweaks, and in-match performance/session diagnostics. |
+| **N1 Minimap / Radar** | `Low` | `Yes` | Fair-play cyber minimap showing map layout, teammates, and flags *(never shows enemies in live matches)*. |
 
 ### Preview Gallery (Private Collection)
 
