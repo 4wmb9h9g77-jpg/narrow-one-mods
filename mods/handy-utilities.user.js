@@ -1,20 +1,45 @@
 // ==UserScript==
 // @name         Narrow One - Handy Utilities
 // @namespace    n1.handy
-// @version      1.4.0
+// @version      1.4.1
 // @description  Handy pack: 1. info panel (position, facing, FPS, ping, HP, session K/D; shown while Tab is held) 2. hit marker and sounds (separate effects for headshots and kills). Every feature can be toggled. Works on its own.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
 // @run-at       document-start
+// @inject-into  page
 // @noframes
 // @downloadURL  https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/handy-utilities.user.js
 // @updateURL    https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/handy-utilities.user.js
 // ==/UserScript==
 
-(function () {
+(function __n1BootHandy() {
   'use strict';
   if (window.top !== window) return;
+  if (!window.__N1_HANDY_IN_PAGE__) {
+    const injectPage = () => {
+      const parent = document.head || document.documentElement;
+      if (!parent) { document.addEventListener('DOMContentLoaded', injectPage, { once: true }); return; }
+      const s = document.createElement('script');
+      s.textContent = 'window.__N1_HANDY_IN_PAGE__=1;(' + __n1BootHandy.toString() + ')();';
+      parent.appendChild(s);
+      s.remove();
+    };
+    let inPage = false;
+    try {
+      const parent = document.head || document.documentElement;
+      if (parent) {
+        const probe = document.createElement('script');
+        probe.textContent = 'window.__N1_HANDY_PROBE__=1;';
+        parent.appendChild(probe);
+        probe.remove();
+        inPage = !!window.__N1_HANDY_PROBE__;
+        try { delete window.__N1_HANDY_PROBE__; } catch (e) {}
+      }
+    } catch (e) {}
+    if (!inPage) { injectPage(); return; }
+    window.__N1_HANDY_IN_PAGE__ = 1;
+  }
 
   // ------------------------------------------------------------------
   // Shared base (identical in every N1 standalone mod).

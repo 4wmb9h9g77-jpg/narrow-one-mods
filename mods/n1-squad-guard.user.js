@@ -1,21 +1,46 @@
 // ==UserScript==
 // @name         N1 Squad Guard
 // @namespace    shellne.n1.squad-guard
-// @version      1.2.0
+// @version      1.2.1
 // @description  Prevents squad match splits, lets you request a new squad code in-match, and can force-show squad chat.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
 // @run-at       document-start
+// @inject-into  page
 // @noframes
 // @downloadURL  https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-squad-guard.user.js
 // @updateURL    https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-squad-guard.user.js
 // ==/UserScript==
 // Standalone Narrow One mod by shellne. Works on its own; install as many N1 mods as you like (they share one engine hook).
 // Everything runs locally in your browser.
-(function () {
+(function __n1BootSquadGuard() {
   'use strict';
   if (window.top !== window) return;
+  if (!window.__N1_SG_IN_PAGE__) {
+    const injectPage = () => {
+      const parent = document.head || document.documentElement;
+      if (!parent) { document.addEventListener('DOMContentLoaded', injectPage, { once: true }); return; }
+      const s = document.createElement('script');
+      s.textContent = 'window.__N1_SG_IN_PAGE__=1;(' + __n1BootSquadGuard.toString() + ')();';
+      parent.appendChild(s);
+      s.remove();
+    };
+    let inPage = false;
+    try {
+      const parent = document.head || document.documentElement;
+      if (parent) {
+        const probe = document.createElement('script');
+        probe.textContent = 'window.__N1_SG_PROBE__=1;';
+        parent.appendChild(probe);
+        probe.remove();
+        inPage = !!window.__N1_SG_PROBE__;
+        try { delete window.__N1_SG_PROBE__; } catch (e) {}
+      }
+    } catch (e) {}
+    if (!inPage) { injectPage(); return; }
+    window.__N1_SG_IN_PAGE__ = 1;
+  }
 
   // ------------------------------------------------------------------
   // Shared base (identical in every N1 standalone mod).

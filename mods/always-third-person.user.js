@@ -1,18 +1,44 @@
 // ==UserScript==
 // @name         Narrow One - Always Third Person
 // @namespace    n1.tpv
-// @version      1.0.1
+// @version      1.0.2
 // @description  Keeps the camera in third person (behind you). Re-applies it when the game switches back to first person on respawn or round start. Shift+V cycles back / front / first person; on/off in the panel.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
 // @run-at       document-start
+// @inject-into  page
 // @downloadURL  https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/always-third-person.user.js
 // @updateURL    https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/always-third-person.user.js
 // ==/UserScript==
 
-(function () {
+(function __n1BootTpv() {
   'use strict';
+  if (window.top !== window) return;
+  if (!window.__N1_TPV_IN_PAGE__) {
+    const injectPage = () => {
+      const parent = document.head || document.documentElement;
+      if (!parent) { document.addEventListener('DOMContentLoaded', injectPage, { once: true }); return; }
+      const s = document.createElement('script');
+      s.textContent = 'window.__N1_TPV_IN_PAGE__=1;(' + __n1BootTpv.toString() + ')();';
+      parent.appendChild(s);
+      s.remove();
+    };
+    let inPage = false;
+    try {
+      const parent = document.head || document.documentElement;
+      if (parent) {
+        const probe = document.createElement('script');
+        probe.textContent = 'window.__N1_TPV_PROBE__=1;';
+        parent.appendChild(probe);
+        probe.remove();
+        inPage = !!window.__N1_TPV_PROBE__;
+        try { delete window.__N1_TPV_PROBE__; } catch (e) {}
+      }
+    } catch (e) {}
+    if (!inPage) { injectPage(); return; }
+    window.__N1_TPV_IN_PAGE__ = 1;
+  }
 
   const CFG_KEY = 'N1_TPV_v1';
   const DEFAULTS = {
