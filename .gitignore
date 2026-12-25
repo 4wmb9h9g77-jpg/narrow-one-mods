@@ -1,0 +1,27 @@
+# OS & editor junk
+.DS_Store
+Icon?
+Thumbs.db
+*.swp
+*.swo
+*.bak
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local-only / never publish
+.local-banned.txt
+n1-src/
+*loader*.user.js
+*telemetry*.user.js
+game-explorer.user.js
+ctf-castle-forcer*.user.js
+*.zip
+*.wav
+*.jsonl
+*.jsonl.gz
+*.blend1
+*.b64

@@ -1,0 +1,86 @@
+# Narrow One Mods by shellne
+
+A collection of **client-side Tampermonkey userscripts** for [Narrow One](https://narrow.one/).
+
+> **Fair-Play Guarantee:** Everything in this repository is visual, audio, camera, or HUD on **your own screen only**. Nothing reveals enemy positions, predicts arrow trajectories, assists aim, or gives unfair gameplay advantages. All mods share a single lightweight engine hook at runtime, so you can mix and match as many as you like.
+>
+> **Disclaimer & Tournament Policy:**
+> - **Use at your own risk:** Third-party userscripts are not officially supported by Pelican Party Studios. Neither the author nor community moderators are responsible if your account is kicked or banned for using any script.
+> - **No Official Tournaments:** For fairness, **do not use these mods in official tournaments or competitive events hosted by Pelican Party Studios or N1-Esports** unless explicitly permitted by the organizers.
+> - Independent community project — not affiliated with Pelican Party Studios.
+
+---
+
+## Installation
+
+1. Install the [Tampermonkey](https://www.tampermonkey.net/) browser extension (Chrome, Brave, Edge, Arc, or Firefox; on Chrome-based browsers make sure **Developer mode** / **Allow User Scripts** is enabled in extension settings).
+2. Click any **Install** link in the catalog below (Tampermonkey will open the install prompt directly), or open a file in [`mods/`](mods/) and press **Raw**.
+3. Open or reload [narrow.one](https://narrow.one/).
+
+Every script works completely standalone and includes `@updateURL` / `@downloadURL` headers so Tampermonkey can automatically fetch future updates from this repository.
+
+> **macOS Notes:**
+> - `Alt` = **`Option (⌥)`**, `Ctrl` = **`Control (⌃)`** (not `Command ⌘`).
+> - If `Option+U` triggers a macOS dead key (`¨`) on your keyboard layout, open **N1 Mod Studio** with **`Ctrl+Shift+U`** or the corner `MOD STUDIO` button.
+> - On Japanese (JIS) Mac keyboards, keys like backtick `` ` `` or `\` can be remapped to any key you prefer using **N1 Mod Studio → Keybinds**.
+
+---
+
+## Mod Catalog
+
+> **FPS Impact Legend:**
+> - **Very Low** — CSS/DOM/event hooks or match-end-only; negligible (<1%) in-match impact.
+> - **Low** — Lightweight HUD updates or `backdrop-filter` glass effects.
+> - **Medium** — Custom 3D meshes, shaders, or particles active during gameplay.
+> - **High** — Full-scene shader pack (reflections, soft shadows, dynamic lighting, bloom, AO).
+
+### Visuals & UI
+
+| Mod | Version | FPS Impact | Description | Install / Source |
+| :--- | :---: | :---: | :--- | :--- |
+| **Sanctum Glass UI Overhaul** | `4.2.0` | `Low` | Frosted glass HUD with celestial gold accents, sculpted relic HP bar with damage trail, and open astrolabe lobby styling. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) · [Source](mods/cyber-ui-overhaul-standalone-v1-0-5.user.js) |
+| **True Enhanced Scoreboard** | `27.0.1` | `Very Low` | Hold `Tab` for a side-by-side cyber scoreboard showing team scores, K/D, flags, ping bars, and MVP. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) · [Source](mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js) |
+| **N1 Emotes Lite** | `1.0.0` | `Very Low` | Lightweight single-ring emote wheel (hold `G` for 10 normal emotes: `BACKFLIP`, `SPIN`, `HYPE`, `GLITCH`, `ASCEND`, `GG`, `WAVE`, `VICTORY`, `AIRPLANE`, `ROBOT`) with real hand poses, front camera, and gear hiding. *(Visual only, your screen only.)* | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-emotes-lite.user.js) · [Source](mods/n1-emotes-lite.user.js) |
+| **N1 Victory Podium** | `1.0.0` | `Very Low` *(match end only)* | Match-end ceremony revealing the top 3 players on a hologram podium with celebration animations. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-podium.user.js) · [Source](mods/n1-podium.user.js) |
+
+### Squad, Camera & Quality of Life
+
+| Mod | Version | FPS Impact | Description | Install / Source |
+| :--- | :---: | :---: | :--- | :--- |
+| **N1 Squad Guard** | `1.2.0` | `Very Low` | Client-side bugfix/workaround for Narrow One's squad match-split bug; lets you request a new squad code in-match and optionally keeps squad chat visible. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-squad-guard.user.js) · [Source](mods/n1-squad-guard.user.js) |
+| **Handy Utilities** | `1.4.0` | `Very Low` | Toggleable Tab-held info panel (your own position, facing, FPS, ping, own HP, session K/D — no opponent data) plus hit markers and headshot/kill sounds. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/handy-utilities.user.js) · [Source](mods/handy-utilities.user.js) |
+| **Always Third Person** | `1.0.1` | `Very Low` | Preserves Narrow One's built-in third-person view (`Y` key) automatically across respawns and round starts. Press `Shift+V` to cycle back / front / first person. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/always-third-person.user.js) · [Source](mods/always-third-person.user.js) |
+| **N1 Mod Studio** | `1.1.0` | `Very Low` | Universal HUD Layout Editor (safe 6px drag threshold, lock, undo, numeric X/Y/Scale, `+ Pick UI`, and **`Capture Key UI (3s)`** for Tab/hold-key panels) + Event-layer Keybind Remapper for any mod. Open with `Alt+U` (Mac: `Option+U`) or `Ctrl+Shift+U`. | [**Install**](https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-mod-studio.user.js) · [Source](mods/n1-mod-studio.user.js) |
+
+---
+
+## Private / Invite-Only Collection
+
+In addition to the public mods above, `shellne` maintains a separate **private, invite-only collection** of larger 3D, visual, and utility mods (not publicly downloadable):
+
+| Category / Mod | FPS Impact | Overview |
+| :--- | :---: | :--- |
+| **Custom Weapon Packs (4 themes)** | `Medium` | Standalone visual/audio weapon overhauls across 4 themes — **Sci-Fi Guns**, **Magic Circles**, **Divine Relics**, and **Enchanted Bows** — each paired with custom melee weapons and animations. |
+| **N1 Emotes — Full Edition** | `Low` *(Medium in effects)* | Expanded emote pack featuring 24 emotes (including 10 cinematic ultimates), quick triggers, and full-scene **World Realms** visual transformations. *(Client-side only.)* |
+| **3D Locker Room** | `Very Low` *(menu only)* | Interactive 3D gallery in the main menu to inspect all of your skin presets up close. |
+| **Moonlit Night Overhaul** | `High` | Full shader-pack style night atmosphere overhaul for Narrow One maps. |
+| **Performance & Comfort Suite** | `Very Low` *(FPS Boost)* | Graphics scaling, visual comfort tweaks, and in-match performance/session diagnostics. |
+| **N1 Minimap / Radar** | `Low` | Fair-play cyber minimap showing map layout, teammates, and flags *(never shows enemies in live matches)*. |
+
+### Preview Gallery (Private Collection)
+
+| Custom Weapon Packs — Sci-Fi Guns | Custom Weapon Packs — Sci-Fi Melee |
+| :---: | :---: |
+| ![Sci-Fi Guns](previews/weapon-guns.png) | ![Sci-Fi Melee](previews/weapon-melee.png) |
+
+| Moonlit Night Overhaul | N1 Emotes — Full Edition | N1 Emotes — Full Edition |
+| :---: | :---: | :---: |
+| ![Moonlit Night Overhaul](previews/night-overhaul.png) | ![N1 Emotes Teaser 1](previews/emotes-teaser-1.png) | ![N1 Emotes Teaser 2](previews/emotes-teaser-2.png) |
+
+*Private / invite-only — not open for public requests. Please do not redistribute private scripts.*
+
+---
+
+## License
+
+MIT License — see [`LICENSE`](LICENSE).
