@@ -1,0 +1,55 @@
+name: "Bug Report"
+description: "Report a bug or compatibility issue in one of the public Narrow One mods"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a bug? Fill out the details below so it can be reproduced and fixed quickly.
+
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Which Mod?
+      options:
+        - Sanctum Glass UI Overhaul
+        - True Enhanced Scoreboard
+        - N1 Emotes Lite
+        - N1 Victory Podium
+        - N1 Arrow FX Studio
+        - N1 Hair Color
+        - No Fog & Dark Sky (Lite)
+        - N1 Squad Guard
+        - Handy Utilities
+        - Always Third Person
+        - N1 Mod Studio
+        - N1 Replay Studio
+        - N1 Touch Deck
+        - N1 Sound Studio
+        - Other / Multiple Mods
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Device, Browser & Userscript Manager
+      description: "Tell us your OS, browser, and extension."
+      placeholder: "e.g. iPhone 16e / Safari + Stay, or Windows 11 / Chrome + Tampermonkey"
+    validations:
+      required: true
+
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened?
+      description: Describe the issue and how to reproduce it (screenshots help a lot!).
+    validations:
+      required: true
+
+  - type: textarea
+    id: other_mods
+    attributes:
+      label: Other Enabled Mods (Optional)
+      description: List any other Narrow One userscripts you have enabled at the same time.

@@ -91,6 +91,18 @@ In addition to the public mods above, `shellne` maintains a separate **private, 
 
 ---
 
+## Requests & Bug Reports
+
+Have an idea for a new fair-play mod, a feature improvement, or found a bug?
+
+- [**Request a Mod / Feature Idea**](https://github.com/4wmb9h9g77-jpg/narrow-one-mods/issues/new?template=mod_request.yml)
+- [**Report a Bug**](https://github.com/4wmb9h9g77-jpg/narrow-one-mods/issues/new?template=bug_report.yml)
+- Or browse all open requests on the [**Issues**](https://github.com/4wmb9h9g77-jpg/narrow-one-mods/issues) page.
+
+*(Fair-play visual, audio, HUD, camera, and QoL requests only — no cheats or gameplay advantages.)*
+
+---
+
 ## License
 
 MIT License — see [`LICENSE`](LICENSE).

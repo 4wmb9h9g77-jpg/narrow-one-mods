@@ -1,0 +1,55 @@
+name: "Mod Request / Feature Idea"
+description: "Suggest a new Narrow One userscript or an improvement to an existing public mod"
+title: "[Request] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing your idea!
+        Please note that this repository only accepts **fair-play, client-side** ideas (visuals, audio, HUD, camera, QoL). Requests for enemy ESP, aim assist, hitbox changes, or trajectory prediction will be closed.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Request Type
+      options:
+        - New Mod Idea
+        - Feature for an Existing Mod
+        - Mobile / macOS Improvement
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: platform
+    attributes:
+      label: Platform(s) You Play On
+      options:
+        - label: Windows / Linux (PC)
+        - label: macOS
+        - label: iPhone / iPad (iOS)
+        - label: Android
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What would you like?
+      description: Describe what the mod or feature should do, and how you'd like to use it.
+      placeholder: "Example: A toggleable keystroke display showing WASD / click / bow charge..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Extra Details (Optional)
+      description: Any hotkeys, mobile button ideas, or visual references.
+
+  - type: checkboxes
+    id: fairplay
+    attributes:
+      label: Fair-Play Confirmation
+      options:
+        - label: This request is client-side visual, audio, HUD, or QoL only (no cheats, enemy ESP, or unfair gameplay advantages).
+          required: true
