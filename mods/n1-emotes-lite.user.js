@@ -1,21 +1,46 @@
 // ==UserScript==
 // @name         N1 Emotes Lite
 // @namespace    shellne.n1.emotes.lite
-// @version      1.0.0
+// @version      1.0.1
 // @description  Lightweight emote wheel for Narrow One: hold G for 10 clean emotes (BACKFLIP, SPIN, HYPE, GLITCH, ASCEND, GG, WAVE, VICTORY, AIRPLANE, ROBOT) with real hand poses, bone animation, front camera, gear hiding, and subtle holo rings. Visual only, your screen only.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
 // @run-at       document-start
+// @inject-into  page
 // @noframes
 // @downloadURL  https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-emotes-lite.user.js
 // @updateURL    https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/n1-emotes-lite.user.js
 // ==/UserScript==
 // Standalone Narrow One mod by shellne. Works on its own; install as many N1 mods as you like (they share one engine hook).
 // Everything runs locally in your browser.
-(function () {
+(function __n1BootEmotesLite() {
   'use strict';
   if (window.top !== window) return;
+  if (!window.__N1_EMOTES_LITE_IN_PAGE__) {
+    const injectPage = () => {
+      const parent = document.head || document.documentElement;
+      if (!parent) { document.addEventListener('DOMContentLoaded', injectPage, { once: true }); return; }
+      const s = document.createElement('script');
+      s.textContent = 'window.__N1_EMOTES_LITE_IN_PAGE__=1;(' + __n1BootEmotesLite.toString() + ')();';
+      parent.appendChild(s);
+      s.remove();
+    };
+    let inPage = false;
+    try {
+      const parent = document.head || document.documentElement;
+      if (parent) {
+        const probe = document.createElement('script');
+        probe.textContent = 'window.__N1_EMOTES_LITE_PROBE__=1;';
+        parent.appendChild(probe);
+        probe.remove();
+        inPage = !!window.__N1_EMOTES_LITE_PROBE__;
+        try { delete window.__N1_EMOTES_LITE_PROBE__; } catch (e) {}
+      }
+    } catch (e) {}
+    if (!inPage) { injectPage(); return; }
+    window.__N1_EMOTES_LITE_IN_PAGE__ = 1;
+  }
 
   // ------------------------------------------------------------------
   // Shared base (identical in every N1 standalone mod).
@@ -238,7 +263,17 @@
       let T = null;
       (async () => {
         for (let i = 0; i < 600 && !T; i++) {
-          const pe = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/js\/colors-[\w-]+\.js(\?|$)/.test(n));
+          let pe = null;
+          for (const s of document.querySelectorAll('script[type="module"][src]')) {
+            const attr = s.getAttribute('src') || '';
+            if (!/(?:^|\/)js\/index-/.test(attr) && !/\/js\/index-/.test(s.src || '')) continue;
+            try {
+              const src = await (await fetch(s.src)).text();
+              const m = src.match(/from\s*["']\.\/([\w.-]+\.js)["']/);
+              if (m) { pe = new URL(m[1], s.src).href; break; }
+            } catch (e) {}
+          }
+          if (!pe) pe = performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/js\/colors-[\w-]+\.js(\?|$)/.test(n));
           if (pe) {
             try {
               const ns = await import(pe);

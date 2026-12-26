@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Arrow FX Studio
 // @namespace    shellne.n1.arrow-fx
-// @version      1.0.1
+// @version      1.0.2
 // @description  Mix-and-match custom 3D arrow core, flight trail, wall impact, and player hit/headshot effects (Flame, Sakura, Frost, Lightning, Rainbow, Starlight, Void) with custom colors and saved combo slots. Visual only, your own arrows on your own screen.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -943,7 +943,7 @@
   // ------------------------------------------------------------------
   H.style('n1-afx-css', `
     #n1-afx-fab {
-      position: fixed; right: 14px; bottom: 56px; z-index: 2147482600;
+      position: fixed; right: 14px; bottom: 196px; z-index: 2147482600;
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,.55);
       background: rgba(11,16,30,.82); color: #e0f2fe; font: 700 11px/1 system-ui,-apple-system,sans-serif;
