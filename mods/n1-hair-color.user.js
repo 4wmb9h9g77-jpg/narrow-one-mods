@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Hair Color
 // @namespace    shellne.n1.hair-color
-// @version      2.0.2
+// @version      2.1.0
 // @description  HAIR COLOR button in the Looks menu: pick custom hair, eyebrow, and beard colours per class or preset with live in-match application.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -41,6 +41,39 @@
     if (!inPage) { injectPage(); return; }
     window.__N1_HAIR_IN_PAGE__ = 1;
   }
+
+  if (window.__N1_HAIR_LOADED__) return;
+  window.__N1_HAIR_LOADED__ = true;
+
+  // Early main & Looks-page capture so live skin updates work even in the main menu before joining a match
+  let capturedMain = null;
+  let activeLooksPage = null;
+  (function setupEarlyTraps() {
+    const trap = (prop, cb, oneshot) => {
+      try {
+        if (Object.prototype.hasOwnProperty.call(Object.prototype, prop)) return;
+        Object.defineProperty(Object.prototype, prop, {
+          configurable: true,
+          set(v) {
+            Object.defineProperty(this, prop, { value: v, writable: true, configurable: true, enumerable: true });
+            try { cb(this, v); } catch (e) {}
+            if (oneshot) { try { delete Object.prototype[prop]; } catch (e) {} }
+          },
+        });
+      } catch (e) {}
+    };
+    trap('mainInfoTextManager', (o) => {
+      capturedMain = o;
+      if (!window.capturedMo) window.capturedMo = o;
+    }, true);
+    trap('customizationId', (o, v) => {
+      if (v && typeof v === 'object' && (v.type === 'preset' || v.type === 'class')) {
+        activeLooksPage = o;
+      }
+    }, false);
+    setTimeout(() => { try { delete Object.prototype.mainInfoTextManager; } catch (e) {} }, 60000);
+  })();
+  const getMain = () => capturedMain || window.capturedMo || (window.__N1HUB__ && window.__N1HUB__.mo && window.__N1HUB__.mo()) || (typeof window.mo === 'object' ? window.mo : null);
 
   // ------------------------------------------------------------------
   // Shared base (identical in every N1 standalone mod).
@@ -162,6 +195,11 @@
                 const b = (parseInt(hex.substring(5, 7), 16) / 255).toFixed(4);
                 return [parseFloat(r), parseFloat(g), parseFloat(b)];
             };
+            const floatToHex = (arr) => {
+                if (!Array.isArray(arr) || arr.length < 3) return '#ffffff';
+                const c = (v) => Math.max(0, Math.min(255, Math.round((Number(v) || 0) * 255))).toString(16).padStart(2, '0');
+                return '#' + c(arr[0]) + c(arr[1]) + c(arr[2]);
+            };
 
             // --- IndexedDB wrapper ---
             const openDB = () => new Promise((res, rej) => { const req = indexedDB.open("keyValuesDb"); req.onsuccess = e => res(e.target.result); req.onerror = () => rej("DB Error"); });
@@ -169,23 +207,40 @@
             const writeData = (db, store, key, data) => new Promise((res, rej) => { const req = db.transaction(store, "readwrite").objectStore(store).put(data, key); req.onsuccess = () => res(); req.onerror = () => rej("Write Error"); });
 
             // =====================================================================
-            //  DOM Sniper
+            //  Target Detection (engine customizationId first, visible DOM fallback)
             // =====================================================================
+            const CLASS_NAMES = ["scout", "assault", "sharpshooter", "runner", "support", "defender"];
             function getTargetFromTitle() {
-                const titleEl = document.querySelector('.paged-view-page-header-title');
-                if (!titleEl) return null;
-                const titleText = titleEl.innerText.trim().toLowerCase();
-                if (titleText.startsWith('preset')) {
-                    const match = titleText.match(/\d+/);
-                    if (match) {
-                        const presetNumber = parseInt(match[0], 10);
-                        const index = presetNumber - 1;
-                        if (index >= 0) return { type: 'preset', id: index, displayName: `PRESET ${presetNumber}` };
+                // 1. Prefer visible PagedView header title (avoid stale/hidden off-screen pages)
+                const titles = Array.from(document.querySelectorAll('.paged-view-page-header-title'));
+                const visibleTitles = titles.filter((el) => {
+                    const r = el.getBoundingClientRect();
+                    return el.offsetParent !== null && r.width > 0 && r.height > 0;
+                });
+                const candidates = visibleTitles.length ? visibleTitles.reverse() : titles.reverse();
+                for (const titleEl of candidates) {
+                    const titleText = (titleEl.innerText || titleEl.textContent || '').trim().toLowerCase();
+                    if (titleText.startsWith('preset')) {
+                        const match = titleText.match(/\d+/);
+                        if (match) {
+                            const presetNumber = parseInt(match[0], 10);
+                            const index = presetNumber - 1;
+                            if (index >= 0) return { type: 'preset', id: index, displayName: `PRESET ${presetNumber}` };
+                        }
+                    }
+                    for (const c of CLASS_NAMES) {
+                        if (titleText.includes(c)) return { type: 'class', id: c, displayName: `CLASS ${c.toUpperCase()}` };
                     }
                 }
-                const classNames = ["scout", "assault", "sharpshooter", "runner", "support", "defender"];
-                for (const c of classNames) {
-                    if (titleText.includes(c)) return { type: 'classic', id: c, displayName: `CLASS ${c.toUpperCase()}` };
+                // 2. Fallback to captured Looks page customizationId
+                if (activeLooksPage && activeLooksPage.customizationId) {
+                    const cid = activeLooksPage.customizationId;
+                    if (cid.type === 'preset' && typeof cid.presetId === 'number') {
+                        return { type: 'preset', id: cid.presetId, displayName: `PRESET ${cid.presetId + 1}` };
+                    }
+                    if (cid.type === 'class' && cid.classId) {
+                        return { type: 'class', id: cid.classId, displayName: `CLASS ${String(cid.classId).toUpperCase()}` };
+                    }
                 }
                 return null;
             }
@@ -421,10 +476,48 @@
 
                 document.getElementById('no-close-link').onclick = () => overlay.remove();
 
-                // ── Track the target ──
+                // ── Track the target & load existing colors into pickers ──
                 let currentTarget = null;
+                let lastLoadedKey = '';
 
-                const trackerInterval = setInterval(() => {
+                async function loadCurrentColors(target) {
+                    const key = `${target.type}:${target.id}`;
+                    if (key === lastLoadedKey) return;
+                    lastLoadedKey = key;
+                    try {
+                        let data = null;
+                        const mo = getMain();
+                        if (mo && mo.skins) {
+                            if (target.type === 'preset') {
+                                data = mo.skins.getPreset ? mo.skins.getPreset(target.id, false) : (mo.skins.skinPresets && mo.skins.skinPresets[target.id]);
+                            } else {
+                                data = mo.skins.getClassSkinDataWithAppliedPreset
+                                    ? mo.skins.getClassSkinDataWithAppliedPreset(target.id)
+                                    : (mo.skins.classSkins && mo.skins.classSkins[target.id]);
+                            }
+                        }
+                        if (!data) {
+                            const db = await openDB();
+                            if (target.type === 'preset') {
+                                const presets = await readData(db, "keyValues", "skinPresets") || [];
+                                data = presets[target.id];
+                            } else {
+                                const cs = await readData(db, "keyValues", "classSkins") || {};
+                                data = cs[target.id];
+                            }
+                        }
+                        if (data) {
+                            const hEl = document.getElementById('no-h-color');
+                            const eEl = document.getElementById('no-e-color');
+                            const bEl = document.getElementById('no-b-color');
+                            if (hEl && data.hairColorMultiplier) hEl.value = floatToHex(data.hairColorMultiplier);
+                            if (eEl && data.eyebrowColorMultiplier) eEl.value = floatToHex(data.eyebrowColorMultiplier);
+                            if (bEl && data.beardColorMultiplier) bEl.value = floatToHex(data.beardColorMultiplier);
+                        }
+                    } catch (e) {}
+                }
+
+                const updateTargetUi = () => {
                     if (!document.getElementById('no-hair-overlay')) {
                         clearInterval(trackerInterval); return;
                     }
@@ -443,8 +536,11 @@
                         targetBox.className = 'locked';
                         targetName.textContent = newTarget.displayName;
                         applyBtn.disabled = false;
+                        loadCurrentColors(newTarget);
                     }
-                }, 300);
+                };
+                const trackerInterval = setInterval(updateTargetUi, 300);
+                updateTargetUi();
 
                 // ── Apply Button ──
                 document.getElementById('no-apply-btn').onclick = async () => {
@@ -458,71 +554,130 @@
                         const eColor = hexToFloat(document.getElementById('no-e-color').value);
                         const bColor = hexToFloat(document.getElementById('no-b-color').value);
 
-                        const db = await openDB();
-                        let targetData = null;
-                        let isPreset   = currentTarget.type === "preset";
-                        let presetIndex = isPreset ? currentTarget.id : -1;
-                        let targetValue = isPreset ? null : currentTarget.id;
+                        const isPreset = currentTarget.type === 'preset';
+                        const presetIndex = isPreset ? currentTarget.id : -1;
+                        const classId = isPreset ? null : currentTarget.id;
+                        const mo = getMain();
+                        let liveUpdated = false;
 
-                        if (isPreset) {
-                            let skinPresets = await readData(db, "keyValues", "skinPresets") || [];
-                            if (!skinPresets[presetIndex]) skinPresets[presetIndex] = { isBoy: true, equippedSkinIds: ["baseSkinToneLight"] };
-                            targetData = skinPresets[presetIndex];
-                        } else {
-                            let classSkins = await readData(db, "keyValues", "classSkins") || {};
-                            if (!classSkins[targetValue]) throw new Error("Class data not found in DB.");
-                            targetData = classSkins[targetValue];
-                        }
+                        if (mo && mo.skins) {
+                            const skins = mo.skins;
+                            if (isPreset) {
+                                // Ensure preset exists in memory
+                                while (skins.skinPresets.length <= presetIndex) {
+                                    if (typeof skins.addPreset === 'function') skins.addPreset({ fireConfigChanged: false });
+                                    else skins.skinPresets.push({ gender: 'male', equippedSkinIds: ['baseSkinToneLight'] });
+                                }
+                                const pData = skins.getPreset ? skins.getPreset(presetIndex, false) : skins.skinPresets[presetIndex];
+                                const equipped = (pData && pData.equippedSkinIds) || [];
+                                const isSkeleton = equipped.includes('baseSkinToneSkeleton');
+                                const isFemale = pData && (pData.isBoy === false || pData.gender === 'female');
 
-                        const equipped  = targetData.equippedSkinIds || [];
-                        const isSkeleton = equipped.includes("baseSkinToneSkeleton");
-                        const isFemale   = targetData.isBoy === false || targetData.gender === "female";
+                                if (typeof skins.setPresetSkinItemColor === 'function') {
+                                    skins.setPresetSkinItemColor(presetIndex, 'hair', hColor);
+                                    if (!isSkeleton) {
+                                        skins.setPresetSkinItemColor(presetIndex, 'eyebrows', eColor);
+                                        if (!isFemale) skins.setPresetSkinItemColor(presetIndex, 'beard', bColor);
+                                    }
+                                } else if (pData) {
+                                    pData.hairColorMultiplier = hColor;
+                                    if (!isSkeleton) {
+                                        pData.eyebrowColorMultiplier = eColor;
+                                        if (!isFemale) pData.beardColorMultiplier = bColor;
+                                    }
+                                    if (typeof skins.savePresets === 'function') await skins.savePresets();
+                                }
+                            } else {
+                                const resolved = skins.getClassSkinDataWithAppliedPreset
+                                    ? skins.getClassSkinDataWithAppliedPreset(classId)
+                                    : (skins.classSkins && skins.classSkins[classId]) || {};
+                                const equipped = resolved.equippedSkinIds || [];
+                                const isSkeleton = equipped.includes('baseSkinToneSkeleton');
+                                const isFemale = resolved.isBoy === false || resolved.gender === 'female';
 
-                        targetData.hairColorMultiplier = hColor;
-                        if (!isSkeleton) {
-                            targetData.eyebrowColorMultiplier = eColor;
-                            if (!isFemale) targetData.beardColorMultiplier = bColor;
-                        }
-
-                        if (isPreset) {
-                            let skinPresets = await readData(db, "keyValues", "skinPresets") || [];
-                            skinPresets[presetIndex] = targetData;
-                            await writeData(db, "keyValues", "skinPresets", skinPresets);
-                        } else {
-                            let classSkins = await readData(db, "keyValues", "classSkins") || {};
-                            classSkins[targetValue] = targetData;
-                            await writeData(db, "keyValues", "classSkins", classSkins);
-                        }
-
-                        // Real time Injection
-                        const mo = window.capturedMo || window.mo;
-                        if (mo) {
-                            if (mo.skins) {
-                                if (isPreset && mo.skins.skinPresets) mo.skins.skinPresets[presetIndex] = targetData;
-                                else if (!isPreset && mo.skins.classSkins) mo.skins.classSkins[targetValue] = targetData;
-                                if (Array.isArray(mo.skins.onSkinConfigChangeCbs)) mo.skins.onSkinConfigChangeCbs.forEach(cb => { try { cb(); } catch(e){} });
-                                else if (typeof mo.skins.onSkinConfigChange === 'function') mo.skins.onSkinConfigChange();
-                            }
-                            if (mo.classSelectionImageManager?.markAllAvatarsDirty) mo.classSelectionImageManager.markAllAvatarsDirty();
-                            const ag = mo.gameManager?.activeGame;
-                            if (ag && typeof ag.getMyPlayer === 'function') {
-                                const myPlayer = ag.getMyPlayer();
-                                if (myPlayer && (!isPreset && myPlayer.classId === targetValue)) {
-                                    if (typeof myPlayer.setPlayerEquippedSkinData === 'function') myPlayer.setPlayerEquippedSkinData(targetData);
-                                    else if (typeof myPlayer.updateSkinModel === 'function') myPlayer.updateSkinModel();
+                                if (typeof skins.setClassSkinItemColor === 'function') {
+                                    skins.setClassSkinItemColor(classId, 'hair', hColor);
+                                    if (!isSkeleton) {
+                                        skins.setClassSkinItemColor(classId, 'eyebrows', eColor);
+                                        if (!isFemale) skins.setClassSkinItemColor(classId, 'beard', bColor);
+                                    }
+                                } else {
+                                    if (!skins.classSkins[classId]) skins.classSkins[classId] = { presetId: 0 };
+                                    skins.classSkins[classId].hairColorMultiplier = hColor;
+                                    if (!isSkeleton) {
+                                        skins.classSkins[classId].eyebrowColorMultiplier = eColor;
+                                        if (!isFemale) skins.classSkins[classId].beardColorMultiplier = bColor;
+                                    }
+                                    if (typeof skins.saveClassSkins === 'function') skins.saveClassSkins();
                                 }
                             }
-                            if (mo.network?.sendMySkinData) {
-                                mo.network.sendMySkinData(targetData);
-                                console.log("%c[God Hand] new hair colour saved.", "color: #00f2ff; font-weight: bold;");
+
+                            // Notify all game listeners cleanly (Set, not Array!)
+                            if (typeof skins.fireConfigChanged === 'function') {
+                                try { skins.fireConfigChanged(); } catch (e) {
+                                    if (skins.onSkinConfigChangeCbs) {
+                                        for (const cb of skins.onSkinConfigChangeCbs) { if (typeof cb === 'function') try { cb(); } catch (err) {} }
+                                    }
+                                }
+                            }
+                            if (mo.classSelectionImageManager && typeof mo.classSelectionImageManager.markAllAvatarsDirty === 'function') {
+                                mo.classSelectionImageManager.markAllAvatarsDirty();
+                            }
+                            // Refresh active 3D Looks preview immediately
+                            if (activeLooksPage && typeof activeLooksPage.updateSkinPreviewConfig === 'function') {
+                                try { activeLooksPage.updateSkinPreviewConfig(); } catch (e) {}
+                            }
+                            // Also force-sync active in-match player immediately (works for BOTH presets & classes)
+                            const ag = mo.gameManager && mo.gameManager.activeGame;
+                            if (ag && typeof ag.getMyPlayer === 'function') {
+                                const myPlayer = ag.getMyPlayer();
+                                if (myPlayer) {
+                                    if (typeof myPlayer.sendMyEquippedSkinData === 'function') {
+                                        myPlayer.sendMyEquippedSkinData();
+                                    } else if (typeof skins.getClassSkinDataWithAppliedPreset === 'function') {
+                                        const bowToClass = { smallBow: 'scout', mediumBow: 'assault', largeBow: 'sharpshooter', smallCrossbow: 'runner', repeatingCrossbow: 'support', largeCrossbow: 'defender' };
+                                        const curClass = (myPlayer.bowWeapon && bowToClass[myPlayer.bowWeapon.bowWeaponTypeId]) || classId || 'assault';
+                                        const resolved = skins.getClassSkinDataWithAppliedPreset(curClass);
+                                        if (typeof myPlayer.setPlayerEquippedSkinData === 'function') myPlayer.setPlayerEquippedSkinData(resolved);
+                                        if (mo.network && typeof mo.network.sendMySkinData === 'function') mo.network.sendMySkinData(resolved);
+                                    }
+                                }
+                            }
+                            liveUpdated = true;
+                        } else {
+                            // Fallback if engine handle wasn't captured yet: persist directly to IndexedDB
+                            const db = await openDB();
+                            if (isPreset) {
+                                const skinPresets = await readData(db, "keyValues", "skinPresets") || [];
+                                if (!skinPresets[presetIndex]) skinPresets[presetIndex] = { gender: "male", equippedSkinIds: ["baseSkinToneLight"] };
+                                const targetData = skinPresets[presetIndex];
+                                const equipped = targetData.equippedSkinIds || [];
+                                const isSkeleton = equipped.includes("baseSkinToneSkeleton");
+                                const isFemale = targetData.isBoy === false || targetData.gender === "female";
+                                targetData.hairColorMultiplier = hColor;
+                                if (!isSkeleton) {
+                                    targetData.eyebrowColorMultiplier = eColor;
+                                    if (!isFemale) targetData.beardColorMultiplier = bColor;
+                                }
+                                skinPresets[presetIndex] = targetData;
+                                await writeData(db, "keyValues", "skinPresets", skinPresets);
+                            } else {
+                                const classSkins = await readData(db, "keyValues", "classSkins") || {};
+                                if (!classSkins[classId]) classSkins[classId] = { presetId: 0 };
+                                const targetData = classSkins[classId];
+                                targetData.hairColorMultiplier = hColor;
+                                targetData.eyebrowColorMultiplier = eColor;
+                                targetData.beardColorMultiplier = bColor;
+                                classSkins[classId] = targetData;
+                                await writeData(db, "keyValues", "classSkins", classSkins);
                             }
                         }
 
-                        btn.textContent = 'Saved!';
+                        btn.textContent = liveUpdated ? 'Applied!' : 'Saved (Reload)';
                         btn.classList.add('success');
 
                     } catch (err) {
-                        console.error("[God Hand Error]", err);
+                        console.error("[N1 Hair Color Error]", err);
                         btn.textContent = 'Error';
                         btn.classList.add('fail');
                     }
@@ -538,12 +693,15 @@
             }
 
             // =====================================================================
-            // Add button in LooksMenu
+            // Add button in visible LooksMenu
             // =====================================================================
             setInterval(() => {
-                const looksMenu = document.querySelector('.paged-view-page-items-list, .looks-dialog-menu');
-                if (looksMenu && !document.getElementById('no-hair-color-btn')) {
-                    const looksBtn = document.createElement('button');
+                const menus = Array.from(document.querySelectorAll('.paged-view-page-items-list, .looks-dialog-menu'));
+                const looksMenu = menus.find((el) => el.offsetParent !== null && el.getBoundingClientRect().height > 0) || menus[0];
+                if (!looksMenu) return;
+                let looksBtn = document.getElementById('no-hair-color-btn');
+                if (!looksBtn) {
+                    looksBtn = document.createElement('button');
                     looksBtn.id = 'no-hair-color-btn';
                     looksBtn.className = 'btn dialog-button wrinkledPaper';
                     looksBtn.style.display = 'flex';
@@ -555,6 +713,8 @@
                         <span style="font-family:'NOHairFont','Segoe UI Black','Arial Black',sans-serif;font-size:16px;">HAIR COLOR</span>
                     `;
                     looksBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleHairPanel(); };
+                }
+                if (looksBtn.parentElement !== looksMenu) {
                     looksMenu.appendChild(looksBtn);
                 }
             }, 500);
