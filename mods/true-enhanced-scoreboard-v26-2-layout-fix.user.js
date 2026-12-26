@@ -75,7 +75,7 @@
       send(d) { return isCapReply(d) ? undefined : super.send(d); }
     }
     window.WebSocket = N1WS;
-    const H = (window.__N1HUB__ = { version: 'standalone', mods: [], frame: new Set(), started: new Set() });
+    const H = window.__N1HUB__ = { version: 'standalone', mods: [], frame: new Set(), started: new Set() };
     H.mo = () => window.capturedMo || (typeof window.mo === 'object' ? window.mo : null);
     H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
     H.style = (id, css) => {
