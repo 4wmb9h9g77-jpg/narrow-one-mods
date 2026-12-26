@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Narrow One - True Enhanced Scoreboard (v26.2 Layout Fix)
-// @version      27.3.0
+// @version      27.4.0
 // @description  Hold Tab (or tap the mobile scoreboard button) for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars, MVP, and automatic match-end results with winner banner.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -177,6 +177,9 @@
   // Avatar updates from AvatarHub
   window.addEventListener('AvatarHub:Update', (e) => {
       const { pid, url } = e.detail;
+      if (frozenEndData) {
+          for (const t of [1, 2]) for (const p of frozenEndData[t].players) if (p.pid === pid) p.avatarUrl = url;
+      }
       if (overlayVisible && overlayEl) {
           const avatarEl = overlayEl.querySelector(`[data-pid="${pid}"] .sb-avatar`);
           if (avatarEl) {
@@ -248,12 +251,19 @@
       background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wc, #ffd23d) 16%, transparent) 50%, transparent);
       border-bottom: 1px solid color-mix(in srgb, var(--wc, #ffd23d) 35%, transparent);
     }
+    .sb-skip {
+      text-align: center; padding: 8px 14px 10px; border-top: 1px solid rgba(0,242,255,.12);
+      font: 700 11px CyOrbitron, Orbitron, system-ui, sans-serif; letter-spacing: .16em;
+      color: rgba(216,251,255,.72); cursor: pointer; user-select: none;
+      background: rgba(0,242,255,.04); transition: color .15s, background .15s;
+    }
+    .sb-skip:hover { color: #00f2ff; background: rgba(0,242,255,.10); }
 
+    html.n1-sb-hide-vanilla .n1-sb-vanilla-dialog,
+    html.n1-sb-hide-vanilla .dialog:has(> .playersListContainer),
+    html.n1-sb-hide-vanilla .playersListTeamWonTitle,
     html.n1-sb-hide-vanilla .playersListContainer,
-    html.n1-sb-hide-vanilla .playersListTeam,
-    html.n1-sb-end-replace .playersListTeamWonTitle,
-    html.n1-sb-end-replace .playersListContainer,
-    html.n1-sb-end-replace .playersListTeam { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    html.n1-sb-hide-vanilla .playersListTeam { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     #no-enhanced-scoreboard.sb-touch { pointer-events: auto; }
     .sb-close-btn { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,242,255,.35); background: rgba(6,16,28,.85); color: #d8fbff; display: none; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     #no-enhanced-scoreboard.sb-touch .sb-close-btn { display: inline-flex; }
@@ -333,7 +343,7 @@
     const ag = mo?.gameManager?.activeGame;
     const isEndMode = !!endBannerText;
     if (ag && ag.gameEnded && !isEndMode) { if (overlayVisible) hideOverlay(); return; }
-    const data = extractEngineData();
+    const data = isEndMode ? (frozenEndData || (frozenEndData = extractEngineData())) : extractEngineData();
     if (!data) return false;
     if (!overlayEl) {
       overlayEl = document.createElement('div');
@@ -351,10 +361,13 @@
         ${renderTableRows(data[t].players, ctf, mvp && mvp.pid)}
       </div>`;
     let winBannerHtml = '';
+    let skipFooterHtml = '';
     if (isEndMode) {
       const low = endBannerText.toLowerCase();
       const wc = low.includes('blue') ? TEAMC[2] : low.includes('red') ? TEAMC[1] : '#ffd23d';
       winBannerHtml = `<div class="sb-winner" style="--wc:${wc}">${esc(endBannerText)}</div>`;
+      const skipTxt = ((ag?.playersListDialog?.skipText?.el?.textContent) || 'Press space to skip...').trim();
+      skipFooterHtml = `<div class="sb-skip" id="sb-skip-btn">${esc(skipTxt)}</div>`;
     }
     const html = `
       <div class="sb-wrap" id="super-spectator-ui">
@@ -367,23 +380,34 @@
           <div class="sb-team right" style="--tc:${TEAMC[1]}"><small>${data[1].players.length} PLAYERS</small><span>RED</span><i></i></div>
         </div>
         <div class="sb-cols">${col(2, 'BLUE')}${col(1, 'RED')}</div>
+        ${skipFooterHtml}
       </div>`;
     // rebuild only when something changed: rebuilding every tick restarted the open animation (the board blinked)
     if (html !== lastHtml) {
       overlayEl.innerHTML = html;
       lastHtml = html;
       const closeBtn = overlayEl.querySelector('#sb-close-btn');
-      if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); endDismissed = isEndMode; hideOverlay(); };
+      if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); if (isEndMode) skipEndScoreboard(); else hideOverlay(); };
+      const skipBtn = overlayEl.querySelector('#sb-skip-btn');
+      if (skipBtn) skipBtn.onclick = (e) => { e.stopPropagation(); skipEndScoreboard(); };
     }
     return true;
   }
-  let lastHtml = '', inTimer = 0, endOverlayActive = false, endDismissed = false;
+  let lastHtml = '', inTimer = 0, endOverlayActive = false, endDismissed = false, frozenEndData = null;
+
+  function skipEndScoreboard() {
+    endDismissed = true;
+    const mo = window.capturedMo || window.mo;
+    const ag = mo?.gameManager?.activeGame;
+    try { ag?.playersListDialog?.skipText?.fireSkipAction?.(); } catch (e) {}
+    hideOverlay();
+  }
 
   function readWinnerBannerText(ag) {
-    const el = document.querySelector('.playersListTeamWonTitle');
+    const el = ag?.playersListDialog?.teamWonTitle || document.querySelector('.playersListTeamWonTitle');
     const txt = el && (el.textContent || '').trim();
     if (txt) return txt;
-    const data = extractEngineData();
+    const data = frozenEndData || extractEngineData();
     if (!data) return 'MATCH ENDED';
     const ctf = ag && ag.activeGamemode === 1;
     const sum = (t, k) => data[t].players.reduce((a, p) => a + (+p[k] || 0), 0);
@@ -401,11 +425,11 @@
     if (overlayEl) {
       mobileOpened = !!fromTouch || endOverlayActive;
       overlayEl.classList.toggle('sb-touch', mobileOpened);
-      overlayEl.onclick = mobileOpened ? (e) => { if (e.target === overlayEl) { if (endOverlayActive) endDismissed = true; hideOverlay(); } } : null;
+      overlayEl.onclick = mobileOpened ? (e) => { if (e.target === overlayEl) { if (endOverlayActive) skipEndScoreboard(); else hideOverlay(); } } : null;
       overlayEl.style.opacity = '1';
       overlayEl.classList.add('sb-in'); clearTimeout(inTimer); inTimer = setTimeout(() => overlayEl.classList.remove('sb-in'), 260);
       clearInterval(updateInterval);
-      updateInterval = setInterval(() => renderScoreboard(endOverlayActive ? readWinnerBannerText((window.capturedMo || window.mo)?.gameManager?.activeGame) : ''), 500);
+      updateInterval = setInterval(() => renderScoreboard(endOverlayActive ? readWinnerBannerText((window.capturedMo || window.mo)?.gameManager?.activeGame) : ''), 250);
     }
     overlayVisible = true;
     const mo = window.capturedMo || window.mo;
@@ -423,7 +447,6 @@
     overlayVisible = false;
     mobileOpened = false;
     endOverlayActive = false;
-    document.documentElement.classList.remove('n1-sb-end-replace');
   }
 
   // Sync with Narrow One's native mobile scoreboard button AND match-end results screen
@@ -431,17 +454,22 @@
     const mo = window.capturedMo || window.mo;
     const ag = mo?.gameManager?.activeGame;
     if (!ag) {
-      document.documentElement.classList.remove('n1-sb-hide-vanilla', 'n1-sb-end-replace');
+      document.documentElement.classList.remove('n1-sb-hide-vanilla');
       if (endOverlayActive) hideOverlay();
       endDismissed = false;
+      frozenEndData = null;
       return;
     }
 
+    if (ag.playersListDialog && ag.playersListDialog.el && !ag.playersListDialog.el.classList.contains('n1-sb-vanilla-dialog')) {
+      ag.playersListDialog.el.classList.add('n1-sb-vanilla-dialog');
+    }
+
     if (!ag.gameEnded) {
-      // Active match: hide vanilla scoreboard tables & intercept mobile scoreboard button
+      // Active match: hide vanilla scoreboard dialog & intercept mobile scoreboard button
       document.documentElement.classList.add('n1-sb-hide-vanilla');
-      document.documentElement.classList.remove('n1-sb-end-replace');
       endDismissed = false;
+      frozenEndData = null;
       if (endOverlayActive) hideOverlay();
       if (ag.playersListDialog && ag.playersListDialog.visible) {
         ag.playersListDialog.visible = false;
@@ -451,24 +479,26 @@
       return;
     }
 
-    // Match ended: release unconditional vanilla hide so match-end screen is never broken.
-    // While the game's match-end scoreboard (playersListDialog) is open and stats dialog isn't,
-    // replace it with Enhanced Scoreboard + Winner Banner (does not overlap N1 Podium or coin stats!).
-    document.documentElement.classList.remove('n1-sb-hide-vanilla');
+    // Match ended: freeze player snapshot once so players who disconnect post-match keep their row & score.
+    if (!frozenEndData) frozenEndData = extractEngineData();
+
+    // Keep vanilla playersListDialog hidden the entire time so vanilla never flashes or stacks behind the Mod board.
+    // While the game's match-end scoreboard is active (and coin/stats dialog is not), show Enhanced Scoreboard only.
     const wantsEndBoard = !!(ag.playersListDialog && ag.playersListDialog.visible && !ag.gameOverStatsDialog);
     if (wantsEndBoard && !endDismissed) {
       const banner = readWinnerBannerText(ag);
       if (!endOverlayActive) {
-        if (showOverlay(true, banner)) document.documentElement.classList.add('n1-sb-end-replace');
+        const shown = showOverlay(true, banner);
+        document.documentElement.classList.toggle('n1-sb-hide-vanilla', !!shown);
       } else {
-        document.documentElement.classList.add('n1-sb-end-replace');
+        document.documentElement.classList.add('n1-sb-hide-vanilla');
         renderScoreboard(banner);
       }
     } else {
-      document.documentElement.classList.remove('n1-sb-end-replace');
+      document.documentElement.classList.add('n1-sb-hide-vanilla');
       if (endOverlayActive) hideOverlay();
     }
-  }, 120);
+  }, 60);
 
   let initInterval = setInterval(() => {
       const mo = window.capturedMo || window.mo;
