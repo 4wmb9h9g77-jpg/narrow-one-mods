@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         N1 Kill Feed
 // @namespace    shellne.n1.kill-feed
-// @version      3.1.0
-// @description  Modern kill feed: weapon and headshot icons, distance, streak tags, assists, flag events, a big banner for your own kills and deaths, and players joining and leaving.
+// @version      3.2.0
+// @description  Compact kill feed: weapon and headshot icons, distance, streak tags, assists, flag events, optional center kill/death banner (Alt+K, off by default), and players joining and leaving.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
@@ -403,8 +403,16 @@
       const MEDAL_HEX = (c) => `<svg class="hex" viewBox="0 0 60 60"><defs><linearGradient id="kbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".55"/><stop offset="1" stop-color="#0a1222" stop-opacity=".92"/></linearGradient></defs><path d="M30 3 53 16v28L30 57 7 44V16Z" fill="url(#kbg)" stroke="${c}" stroke-width="2"/></svg>`;
       const MEDAL_RING = (c) => `<svg class="ring" viewBox="0 0 80 80"><circle cx="40" cy="40" r="37" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="6 10" /></svg>`;
       const MULTI = { 2: ['DOUBLE KILL', '#ffd23d'], 3: ['TRIPLE KILL', '#ff9b3d'], 4: ['QUAD KILL', '#ff4d5e'] };
+      let showCenterBanner = (() => { try { return localStorage.getItem('n1_kf_banner') === '1'; } catch (e) { return false; } })();
+      window.addEventListener('keydown', (ev) => {
+        if (!ev.altKey || ev.ctrlKey || ev.metaKey || ev.code !== 'KeyK') return;
+        showCenterBanner = !showCenterBanner;
+        try { localStorage.setItem('n1_kf_banner', showCenterBanner ? '1' : '0'); } catch (e) {}
+        if (!showCenterBanner && banner) { banner.el.remove(); clearTimeout(banner.timer); banner = null; }
+      });
       let banner = null;
       function showBanner(kind, d, n, dist, srcEl) {
+        if (!showCenterBanner) return;
         initUI();
         if (banner) { const old = banner.el; old.classList.add('out'); setTimeout(() => old.remove(), 360); clearTimeout(banner.timer); }
         const mc = kind === 'death' ? '#ff3d5a' : n >= 2 ? (MULTI[Math.min(n, 4)] || MULTI[4])[1] : '#00f2ff';
