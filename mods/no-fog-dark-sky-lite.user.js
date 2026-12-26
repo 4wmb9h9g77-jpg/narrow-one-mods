@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Narrow One - No Fog & Dark Sky (Lite)
 // @namespace    narrow.one/so.lite
-// @version      1.0.0
-// @description  Ultra-lightweight single-pass moonlit night shader pack for mobile & low-end devices: zero extra render passes, zero FBOs, zero extra texture samples. Keeps night sky, stars, moon, light clouds, waves & fake sky reflections, dynamic map lamps (diffuse), material tagging & foliage wind sway, inline ACES color grading, CSS vignette, and player readability. Visual only.
+// @version      1.1.0
+// @description  Lightweight moonlit night shader pack for mobile & low-end devices: night sky, stars, moon, light clouds, waves & fake sky reflections, dynamic map lamps, material tagging & wind sway, inline ACES grading, player readability, and ultra-light dynamic-only moon shadows for players & bows (512px, zero map shadow; Alt+L to toggle). Visual only.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
@@ -47,6 +47,10 @@
   // =====================================================================
   const CFG = {
     NIGHT_LIGHT: true,   // keep true so start() runs and sets nsOn = 1 for sky & world
+    DYN_SHADOWS: (() => { try { return localStorage.getItem('n1_night_lite_shadows') !== '0'; } catch (e) { return true; } })(),
+    DYN_SHADOW_SIZE: 512,  // tiny dynamic-only shadow map (players, bows, arrows, flags; map skipped)
+    DYN_SHADOW_RANGE: 24,  // half-width (m) around camera
+    SHADOW_SOFT: 1.25,     // 4-tap PCF radius in texels
     LAMPS: true,         // map glow meshes act as real point lights (diffuse only)
     STARS: true,
     MOON: true,
@@ -169,6 +173,10 @@
   `;
 
   const LIGHT_GLSL = `
+    uniform sampler2D nsShadowMap;
+    uniform mat4 nsShadowMat;
+    uniform float nsShadowOn;
+    uniform vec2 nsShadowTexel;
     uniform vec3 nsLP[${NL}];
     uniform vec3 nsLC[${NL}];
     uniform float nsLN;
@@ -185,6 +193,21 @@
     const vec3 NS_L = ${v3(L)};
     const vec3 NS_AMB = ${v3(CFG.AMBIENT)};
     const vec3 NS_MOONC = ${v3(mul(CFG.MOON_COLOR, CFG.MOON_POWER))};
+    float nsShadow(vec3 wp, float ndl) {
+      if (nsShadowOn < 0.5) return 1.0;
+      vec4 sc = nsShadowMat * vec4(wp, 1.0);
+      vec3 q = sc.xyz / sc.w;
+      if (q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 || q.z >= 1.0) return 1.0;
+      float bias = 0.0008 + 0.0022 * (1.0 - ndl);
+      vec2 o = nsShadowTexel * ${f(CFG.SHADOW_SOFT, 2)};
+      float s = step(q.z - bias, unpackRGBAToDepth(texture2D(nsShadowMap, q.xy + vec2(-o.x, -o.y))))
+              + step(q.z - bias, unpackRGBAToDepth(texture2D(nsShadowMap, q.xy + vec2( o.x, -o.y))))
+              + step(q.z - bias, unpackRGBAToDepth(texture2D(nsShadowMap, q.xy + vec2(-o.x,  o.y))))
+              + step(q.z - bias, unpackRGBAToDepth(texture2D(nsShadowMap, q.xy + vec2( o.x,  o.y))));
+      s *= 0.25;
+      vec2 e = min(q.xy, 1.0 - q.xy);
+      return mix(1.0, s, smoothstep(0.0, 0.12, min(e.x, e.y)));
+    }
     float nsH3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
     float nsVN(vec3 p){
       vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -282,26 +305,26 @@
       return vec3(0.9, 140.0, 0.0);                  // ice
     }
     // Moon specular + analytic sky reflection only (no per-lamp specular loop)
-    vec3 nsSpec(vec3 c, vec3 wp, vec3 N, float ndl, float mat) {
+    vec3 nsSpec(vec3 c, vec3 wp, vec3 N, float ndl, float sh, float mat) {
       vec3 V = normalize(cameraPosition - wp);
       vec3 Nf = dot(N, V) < 0.0 ? -N : N;
       vec3 ms = nsMatSpec(mat, c);
       vec3 tint = mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 1e-3), ms.z);
       float fres = 0.04 + 0.96 * pow(1.0 - max(dot(Nf, V), 0.0), 5.0);
       vec3 H = normalize(NS_L + V);
-      vec3 s = NS_MOONC * pow(max(dot(Nf, H), 0.0), ms.y) * ndl * 1.6;
+      vec3 s = NS_MOONC * pow(max(dot(Nf, H), 0.0), ms.y) * ndl * sh * 1.6;
       vec3 o = s * tint * ms.x * (0.6 + fres * 2.0);
       if (ms.z > 0.5) o += NS_AMB * tint * (0.6 + fres * 3.0);
       if ((mat > 6.5 && mat < 7.5) || (mat > 9.5 && mat < 10.5) || mat > 14.5) {
         float sp = step(${f(1 - 0.012, 4)}, nsH3(floor(wp * 30.0)));
-        o += NS_MOONC * sp * pow(max(dot(reflect(-V, Nf), NS_L), 0.0), 6.0) * (mat > 9.5 ? 2.4 : 1.1) * (1.0 - smoothstep(6.0, 22.0, length(cameraPosition - wp)));
+        o += NS_MOONC * sp * pow(max(dot(reflect(-V, Nf), NS_L), 0.0), 6.0) * sh * (mat > 9.5 ? 2.4 : 1.1) * (1.0 - smoothstep(6.0, 22.0, length(cameraPosition - wp)));
       }
       if (mat > 4.5 && mat < 5.5) o += c * NS_MOONC * max(dot(-Nf, NS_L), 0.0) * 0.45;
       ${CFG.ENV_REFL ? `{
         float k = mat > 3.5 && mat < 4.5 ? 0.9 : mat > 10.5 && mat < 11.5 ? 0.45 : mat > 12.5 && mat < 13.5 ? 0.9 : mat > 14.5 ? 1.0 : 0.0;
-        if (k > 0.0) o += nsEnv(reflect(-V, Nf)) * (mat > 3.5 && mat < 4.5 ? tint * (0.5 + fres) : vec3(fres * 1.6 + 0.04)) * k * ${f(CFG.ENV_REFL * 1.8, 3)};
+        if (k > 0.0) o += nsEnv(reflect(-V, Nf)) * (mat > 3.5 && mat < 4.5 ? tint * (0.5 + fres) : vec3(fres * 1.6 + 0.04)) * k * ${f(CFG.ENV_REFL * 1.8, 3)} * mix(0.4, 1.0, sh);
       }` : ''}
-      if (mat > 7.5 && mat < 8.5) o += c * (NS_MOONC * ndl + NS_AMB * 2.0) * pow(1.0 - max(dot(Nf, V), 0.0), 2.5) * 0.6;
+      if (mat > 7.5 && mat < 8.5) o += c * (NS_MOONC * sh * ndl + NS_AMB * 2.0) * pow(1.0 - max(dot(Nf, V), 0.0), 2.5) * 0.6;
       return o * ${f(CFG.SPEC_STRENGTH, 3)};
     }
     vec3 nsLight(vec3 c) {
@@ -311,6 +334,7 @@
       float mat = floor(vNsMat + 0.5);
       float camDist = length(cameraPosition - wp);
       float ndl = max(dot(N, NS_L), 0.0);
+      float sh = ndl > 0.0 ? nsShadow(wp, ndl) : 1.0;
       ${CFG.WATER ? `if (nsWN > 0.5) { float wi = nsWater(wp, N); if (wi >= 0.0) return nsWaterCol(wp) * ${f(CFG.EXPOSURE, 3)}; }` : ''}
       vec3 cn = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, ${f(CFG.NIGHT_SAT, 3)});
       if (mat > 8.5 && mat < 9.5) return c * 1.05;   // windows, candles, lanterns keep their own glow
@@ -336,9 +360,9 @@
           extra += (NS_AMB * 2.2 + NS_MOONC * 0.32) * band * smoothstep(0.42, 0.65, fn) * ${f(CFG.FOAM, 3)} * (1.0 - smoothstep(25.0, 65.0, camDist));
         }
       }` : ''}
-      // Stronger hemisphere ambient N.y contrast compensates for shadowless depth
+      // Stronger hemisphere ambient N.y contrast compensates for shadowless map depth
       float hemi = clamp(0.60 + 0.48 * N.y, 0.18, 1.12);
-      vec3 light = NS_AMB * hemi + NS_MOONC * ndl;
+      vec3 light = NS_AMB * hemi + NS_MOONC * (ndl * sh);
       vec3 lamp = vec3(0.0);
       for (int i = 0; i < ${NL}; i++) {
         if (float(i) >= nsLN) break;
@@ -353,7 +377,7 @@
       ${CFG.CYBER ? `vec3 V = normalize(cameraPosition - wp);
       float fr = pow(1.0 - clamp(abs(dot(N, V)), 0.0, 1.0), 3.0);
       rim = vec3(0.25, 0.85, 1.0) * fr * ${f(CFG.RIM, 4)} * (1.0 - smoothstep(15.0, 45.0, camDist));` : ''}
-      vec3 spec = ${CFG.SPECULAR ? 'nsSpec(c, wp, N, ndl, mat)' : 'vec3(0.0)'};
+      vec3 spec = ${CFG.SPECULAR ? 'nsSpec(c, wp, N, ndl, sh, mat)' : 'vec3(0.0)'};
       vec3 outCol = (cn * light + c * lamp + rim + spec + extra) * ${f(CFG.EXPOSURE, 3)};
       if (emRealm > 0.5 && emRealmMix > 0.001) {
         float dEm = length(wp - emWorldOrigin);
@@ -722,8 +746,12 @@
       Object3D: fns.find((v) => v.prototype.isObject3D && !Object.getPrototypeOf(v.prototype).isObject3D),
       BufferAttribute: fns.find((v) => Object.prototype.hasOwnProperty.call(v.prototype, 'isBufferAttribute')),
       ShaderMaterial: own('isShaderMaterial'),
+      PerspectiveCamera: own('isPerspectiveCamera'),
+      Texture: own('isTexture'),
       Matrix4: own('isMatrix4'),
+      Vector2: own('isVector2'),
       Vector3: own('isVector3'),
+      Color: own('isColor'),
     };
     for (const [k, v] of Object.entries(T)) if (!v) throw new Error('three class missing: ' + k);
     return T;
@@ -732,14 +760,47 @@
   class V4 {
     constructor(x = 0, y = 0, z = 0, w = 0) { this.x = x; this.y = y; this.z = z; this.w = w; }
     set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; }
+    copy(v) { return this.set(v.x, v.y, v.z, v.w); }
+    clone() { return new V4().copy(this); }
+    multiplyScalar(k) { this.x *= k; this.y *= k; this.z *= k; this.w *= k; return this; }
+    floor() { this.x = Math.floor(this.x); this.y = Math.floor(this.y); this.z = Math.floor(this.z); this.w = Math.floor(this.w); return this; }
+    equals(v) { return v.x === this.x && v.y === this.y && v.z === this.z && v.w === this.w; }
     toArray(a = [], o = 0) { a[o] = this.x; a[o + 1] = this.y; a[o + 2] = this.z; a[o + 3] = this.w; return a; }
+  }
+  function makeRT(T, w, h) {
+    const tex = new T.Texture();
+    tex.image = { width: w, height: h, depth: 1 };
+    tex.generateMipmaps = false; tex.minFilter = 1003; tex.magFilter = 1003; // NearestFilter (packed depth)
+    return {
+      isWebGLRenderTarget: true, width: w, height: h, depth: 1,
+      scissor: new V4(0, 0, w, h), scissorTest: false, viewport: new V4(0, 0, w, h),
+      texture: tex, depthBuffer: true, stencilBuffer: false, depthTexture: null, _l: {},
+      addEventListener(t, fn) { (this._l[t] || (this._l[t] = [])).push(fn); },
+      hasEventListener(t, fn) { return !!(this._l[t] && this._l[t].includes(fn)); },
+      removeEventListener(t, fn) { const a = this._l[t]; if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
+      dispatchEvent(e) { e.target = this; for (const fn of (this._l[e.type] || []).slice()) fn.call(this, e); },
+      dispose() { this.dispatchEvent({ type: 'dispose' }); },
+    };
+  }
+  function orthoCam(T, l, r, t, b, n, fa) {
+    const c = new T.PerspectiveCamera();
+    c.projectionMatrix.makeOrthographic(l, r, t, b, n, fa);
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    c.updateProjectionMatrix = () => {};
+    return c;
   }
 
   function start(T) {
     const isGame = (m) => m && m.isShaderMaterial && typeof m.fragmentShader === 'string' && m.fragmentShader.indexOf('//fragment shader for') !== -1;
     const lampPos = [], lampCol = [];
     for (let i = 0; i < NL; i++) { lampPos.push(new T.Vector3()); lampCol.push(new T.Vector3()); }
+    const S2 = CFG.DYN_SHADOW_SIZE, R2 = CFG.DYN_SHADOW_RANGE;
+    const rtShadow = makeRT(T, S2, S2);
     const shared = {
+      nsShadowMap: { value: rtShadow.texture },
+      nsShadowMat: { value: new T.Matrix4() },
+      nsShadowOn: { value: 0 },
+      nsShadowTexel: { value: new T.Vector2(1 / S2, 1 / S2) },
       nsLP: { value: lampPos },
       nsLC: { value: lampCol },
       nsLN: { value: 0 },
@@ -765,14 +826,14 @@
     const origOBC = Mat.onBeforeCompile;
     Mat.onBeforeCompile = function () {
       try {
-        if (isGame(this) && this.uniforms && !this.uniforms.nsOn) Object.assign(this.uniforms, shared);
+        if (isGame(this) && this.uniforms && !this.uniforms.nsShadowMap) Object.assign(this.uniforms, shared);
         if (isGame(this) && (!this.defaultAttributeValues || !this.defaultAttributeValues.nsMat)) this.defaultAttributeValues = Object.assign({}, this.defaultAttributeValues, { nsMat: [0] });
       } catch (e) {}
       return origOBC.apply(this, arguments);
     };
     const ensureUniforms = (m) => {
       if (!m.defaultAttributeValues || !m.defaultAttributeValues.nsMat) m.defaultAttributeValues = Object.assign({}, m.defaultAttributeValues, { nsMat: [0] });
-      if (!m.uniforms.nsOn) { Object.assign(m.uniforms, shared); m.customProgramCacheKey = () => 'nsNightLite10'; m.needsUpdate = true; }
+      if (!m.uniforms.nsShadowMap) { Object.assign(m.uniforms, shared); m.customProgramCacheKey = () => 'nsNightLite11'; m.needsUpdate = true; }
     };
 
     // ---------------- lamps: cluster glow meshes into nearest NL point lights ----------------
@@ -825,23 +886,97 @@
       allLamps.clear();
     }
 
-    function prepareScene(scene, cam) {
+    // ---------------- lightweight dynamic-only shadows (players, bows, arrows, flags) ----------------
+    const lightCam = orthoCam(T, -R2, R2, R2, -R2, 1, 600);
+    const bias = new T.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+    const Ld = new T.Vector3(...L);
+    const focus = new T.Vector3(), tmp = new T.Vector3(), camPos2 = new T.Vector3();
+    const lightRot = new T.Matrix4().lookAt(new T.Vector3(0, 0, 0), Ld.clone().negate(), new T.Vector3(0, 1, 0));
+    const lightRotInv = lightRot.clone().invert();
+    const DEPTH_FRAG = '#include <packing>\nvoid main(){ gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }';
+    const twins = new WeakMap();
+    const NO_CAST = /^(skydome|lights|screenFlash|arrowTrail|snow)$/;
+    const clearCol = new T.Color();
+    const hidden = [], swapped = [];
+    let busy = false, shadowErrors = 0;
+    const isMapMesh = (o) => o.name === 'map_merged' || (o.isMesh && Array.isArray(o.material) && o.geometry && o.geometry.attributes && o.geometry.attributes.position && o.geometry.attributes.position.count > 5000);
+    function twinOf(m) {
+      let t = twins.get(m);
+      if (!t) {
+        t = new T.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: DEPTH_FRAG, uniforms: m.uniforms, side: m.side, vertexColors: true });
+        t.defaultAttributeValues = { ...t.defaultAttributeValues, ...(m.defaultAttributeValues || {}) };
+        twins.set(m, t);
+      }
+      return t;
+    }
+    function placeLight(lc, center, range, size) {
+      const texel = (2 * range) / size;
+      tmp.copy(center).applyMatrix4(lightRotInv);
+      tmp.x = Math.round(tmp.x / texel) * texel; tmp.y = Math.round(tmp.y / texel) * texel;
+      focus.copy(tmp).applyMatrix4(lightRot);
+      lc.position.copy(focus).addScaledVector(Ld, 300);
+      lc.lookAt(focus);
+      lc.updateMatrixWorld(true);
+    }
+
+    function prepareScene(scene, cam, doShadow) {
       scene.traverseVisible((o) => {
-        if (!o.isMesh) return;
+        if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
         const m = o.material;
-        if (Array.isArray(m)) {
-          if (m.every(isGame)) m.forEach(ensureUniforms);
+        if (o.isMesh && Array.isArray(m)) {
+          if (!m.every(isGame)) { if (doShadow) hidden.push(o); return; }
+          m.forEach(ensureUniforms);
+          if (!doShadow) return;
+          // Skip the static map geometry completely so Lite stays fast on mobile
+          if (isMapMesh(o) || m.some((x) => NO_CAST.test(x.name || '') || x.transparent || !x.depthWrite)) { hidden.push(o); return; }
+          swapped.push(o, m);
+          o.material = m.map(twinOf);
           return;
         }
-        if (!isGame(m)) return;
+        if (!o.isMesh || !isGame(m)) { if (doShadow) hidden.push(o); return; }
         ensureUniforms(m);
         if (m.name === 'lights') {
           let p = o, koth = false;
           while (p) { if (/king of the hill/.test(p.name || '')) { koth = true; break; } p = p.parent; }
           if (!koth) allLamps.add(o);
         }
+        if (!doShadow) return;
+        if (isMapMesh(o) || NO_CAST.test(m.name || '') || m.transparent || !m.depthWrite) { hidden.push(o); return; }
+        swapped.push(o, m);
+        o.material = twinOf(m);
       });
       updateLamps(cam);
+    }
+
+    function shadowPass(scene, cam) {
+      cam.getWorldPosition(camPos2);
+      prepareScene(scene, cam, true);
+      if (swapped.length === 0) {
+        hidden.length = 0;
+        shared.nsShadowOn.value = 0;
+        return;
+      }
+      const prevTarget = renderer.getRenderTarget();
+      renderer.getClearColor(clearCol); const prevAlpha = renderer.getClearAlpha();
+      busy = true;
+      for (const o of hidden) o.visible = false;
+      try {
+        placeLight(lightCam, camPos2, R2, S2);
+        shared.nsShadowMat.value.multiplyMatrices(bias, lightCam.projectionMatrix).multiply(lightCam.matrixWorldInverse);
+        renderer.setRenderTarget(rtShadow);
+        renderer.setClearColor(0xffffff, 1);
+        renderer.clear(true, true, false);
+        renderer.render(scene, lightCam);
+        shared.nsShadowOn.value = 1;
+        stats.dynShadows = true;
+      } finally {
+        busy = false;
+        for (const o of hidden) o.visible = true;
+        for (let i = 0; i < swapped.length; i += 2) swapped[i].material = swapped[i + 1];
+        hidden.length = 0; swapped.length = 0;
+        renderer.setRenderTarget(prevTarget);
+        renderer.setClearColor(clearCol, prevAlpha);
+      }
     }
 
     // ---------------- map GLB parsing for water bounds & material tagging ----------------
@@ -1109,12 +1244,13 @@
       idBusy = false;
     }
 
-    // ---------------- hook the renderer (single pass: zero FBOs, zero extra renders) ----------------
+    // ---------------- hook the renderer (1 main pass + optional 512px dynamic-only shadow) ----------------
     let renderer = null, errors = 0;
     function attach(r) {
       renderer = r;
       const orig = r.render;
       r.render = function (scene, cam) {
+        if (busy) return orig.apply(this, arguments);
         const main = cam && cam.isPerspectiveCamera && cam.name === 'cam' && cam.far > 100 && scene && scene.isScene;
         if (!main) { shared.nsOn.value = 0; return orig.apply(this, arguments); }
         shared.nsOn.value = 1;
@@ -1124,10 +1260,17 @@
           if (CFG.NIGHT_LIGHT) {
             shared.nsTime.value = performance.now() / 1000;
             try {
-              prepareScene(scene, cam);
+              if (CFG.DYN_SHADOWS) shadowPass(scene, cam);
+              else { shared.nsShadowOn.value = 0; prepareScene(scene, cam, false); }
+            } catch (err) {
+              shared.nsShadowOn.value = 0;
+              if (++shadowErrors < 4) console.warn('[NightRealism Lite] shadow pass error', err);
+              if (shadowErrors > 20) { CFG.DYN_SHADOWS = false; console.warn('[NightRealism Lite] dynamic shadows disabled after errors'); }
+            }
+            try {
               updateWater(scene);
             } catch (err) {
-              if (++errors < 4) console.warn('[NightRealism Lite] scene prepare error', err);
+              if (++errors < 4) console.warn('[NightRealism Lite] water update error', err);
             }
           }
           return orig.apply(this, arguments);
@@ -1135,7 +1278,7 @@
           shared.nsOn.value = 0;
         }
       };
-      console.log('%c[NightRealism Lite] %crenderer hooked (1-pass, 0 FBO)', 'color:#7ec8ff;font-weight:bold', 'color:#aaa');
+      console.log('%c[NightRealism Lite] %crenderer hooked (512px dynamic player/bow shadows, Alt+L toggle)', 'color:#7ec8ff;font-weight:bold', 'color:#aaa');
     }
 
     const O = T.Object3D.prototype;
@@ -1178,8 +1321,23 @@
       async testMap(asset) { mapWatch.asset = asset; mapWatch.hash = null; mapWatch.epoch++; mapEpochSeen = mapWatch.epoch; await loadCurrentMapInfo(); return curInfo; },
       redraw() { const N = window.__NIGHT_REALISM__; if (N.r && N.scene && N.cam) N.r.render(N.scene, N.cam); },
       forceWater(list) { forcedWater = list ? list.map((w) => ({ h: w.h, box: w.box, area: (w.box[2] - w.box[0]) * (w.box[3] - w.box[1]) })) : null; },
+      toggleShadows() {
+        CFG.DYN_SHADOWS = !CFG.DYN_SHADOWS;
+        if (!CFG.DYN_SHADOWS) shared.nsShadowOn.value = 0;
+        try { localStorage.setItem('n1_night_lite_shadows', CFG.DYN_SHADOWS ? '1' : '0'); } catch (e) {}
+        return CFG.DYN_SHADOWS;
+      },
     };
   }
+
+  // Alt+L: toggle dynamic player & bow shadows on/off (persisted)
+  window.addEventListener('keydown', (ev) => {
+    if (!ev.altKey || ev.ctrlKey || ev.metaKey || ev.code !== 'KeyL') return;
+    const NR = window.__NIGHT_REALISM__;
+    if (NR && typeof NR.toggleShadows === 'function') {
+      console.log('[NightRealism Lite] player/bow shadows', NR.toggleShadows() ? 'on' : 'off');
+    }
+  });
 
   if (CFG.NIGHT_LIGHT && window.WebGL2RenderingContext) {
     (async () => {

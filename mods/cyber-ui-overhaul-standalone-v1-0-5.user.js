@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Narrow One - Sanctum Glass UI Overhaul (Light)
-// @version      4.2.0
+// @version      4.3.0
 // @description  Zero-lag luminous frosted glass with celestial gold & iridescent sheen, frameless sculpted relic HP gauge with diamond crest and MutationObserver damage trail, open astrolabe lobby, and unified HUD.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -548,7 +548,7 @@ html.sg-lobby .main-menu-corner-profile {
   z-index: 120 !important;
   filter: none !important;
 }
-.flag-score-container { transform: scale(0.62) !important; transform-origin: top center !important; }
+.flag-score-container { transform: scale(0.56) !important; transform-origin: top center !important; }
 .active-gamemode-container {
   position: fixed !important;
   right: auto !important;
@@ -645,6 +645,48 @@ html.sg-lobby .main-menu-corner-profile {
 }
 .corner-stat span:last-child { color: var(--sg-gold-bright); }
 #n1-liteperf-hud { display: none !important; }
+
+/* Compact / mobile landscape HUD scaling so objectives & HP never crowd the view */
+@media (max-width: 960px), (max-height: 540px) {
+  .active-gamemode-container {
+    top: 4px !important;
+    font-size: 7.5px !important;
+    letter-spacing: 0.22em !important;
+  }
+  .flag-score-container {
+    top: 16px !important;
+    transform: scale(0.38) !important;
+    transform-origin: top center !important;
+  }
+  .king-of-the-hill-ui-container, .elimination-score-container {
+    top: 16px !important;
+    transform: scale(0.70) !important;
+    transform-origin: top center !important;
+  }
+  .health-ui-container {
+    transform: scale(0.72) !important;
+    transform-origin: top left !important;
+    margin-top: 8px !important;
+  }
+  .notificationIconsUiContainer {
+    top: 52px !important;
+    width: 86px !important;
+    height: 86px !important;
+  }
+  .score-offset-notifications-list {
+    top: 24% !important;
+    font-size: 15px !important;
+  }
+  .corner-stats-container {
+    gap: 8px !important;
+    left: 10px !important;
+    bottom: 6px !important;
+  }
+  .corner-stat {
+    font-size: 8.5px !important;
+    letter-spacing: 0.10em !important;
+  }
+}
 
 .chat-container, .chat-log-container { font-family: var(--sg-font-ui) !important; }
 .chat-message-container {
@@ -903,5 +945,5 @@ body.spec-mode-active .health-ui-container, body.spec-mode-active .crosshair { d
   }, true);
   window.addEventListener('blur', () => setTab(false));
 
-  console.log('[SanctumGlassUI] v4.2.0 (Zero-Lag) ready');
+  console.log('[SanctumGlassUI] v4.3.0 (Zero-Lag) ready');
 })();
