@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Narrow One - True Enhanced Scoreboard (v26.2 Layout Fix)
-// @version      27.2.0
-// @description  Hold Tab (or tap the mobile scoreboard button) for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars and MVP.
+// @version      27.3.0
+// @description  Hold Tab (or tap the mobile scoreboard button) for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars, MVP, and automatic match-end results with winner banner.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
@@ -240,8 +240,20 @@
     .sb-ping i.on { background: var(--pc); box-shadow: 0 0 5px var(--pc); }
     .sb-ping span { font: 600 10px CyRajdhani, sans-serif; color: rgba(216,251,255,.45); margin-right: 4px; align-self: center; }
     .sb-empty { padding: 18px; text-align: center; font: 700 9px CyOrbitron, sans-serif; letter-spacing: .3em; color: rgba(216,251,255,.25); }
+    .sb-winner {
+      text-align: center; padding: 10px 18px 8px;
+      font: 900 18px/1.1 CyOrbitron, Orbitron, system-ui, sans-serif; letter-spacing: .24em; text-transform: uppercase;
+      color: var(--wc, #ffd23d);
+      text-shadow: 0 0 18px color-mix(in srgb, var(--wc, #ffd23d) 65%, transparent), 0 2px 6px rgba(0,0,0,.7);
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--wc, #ffd23d) 16%, transparent) 50%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--wc, #ffd23d) 35%, transparent);
+    }
 
-    .playersListContainer, .playersListTeam { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    html.n1-sb-hide-vanilla .playersListContainer,
+    html.n1-sb-hide-vanilla .playersListTeam,
+    html.n1-sb-end-replace .playersListTeamWonTitle,
+    html.n1-sb-end-replace .playersListContainer,
+    html.n1-sb-end-replace .playersListTeam { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     #no-enhanced-scoreboard.sb-touch { pointer-events: auto; }
     .sb-close-btn { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,242,255,.35); background: rgba(6,16,28,.85); color: #d8fbff; display: none; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
     #no-enhanced-scoreboard.sb-touch .sb-close-btn { display: inline-flex; }
@@ -316,12 +328,13 @@
     }).join('');
   }
 
-  function renderScoreboard() {
+  function renderScoreboard(endBannerText) {
     const mo = window.capturedMo || window.mo;
     const ag = mo?.gameManager?.activeGame;
-    if (ag && ag.gameEnded) { if (overlayVisible) hideOverlay(); return; }
+    const isEndMode = !!endBannerText;
+    if (ag && ag.gameEnded && !isEndMode) { if (overlayVisible) hideOverlay(); return; }
     const data = extractEngineData();
-    if (!data) return;
+    if (!data) return false;
     if (!overlayEl) {
       overlayEl = document.createElement('div');
       overlayEl.id = 'no-enhanced-scoreboard';
@@ -337,9 +350,16 @@
         <div class="sb-head"><span>#</span><span>${name}</span><span>SCORE</span><span>K</span><span>D</span><span>K/D</span><span>${ctf ? 'FLG' : ''}</span><span>PING</span></div>
         ${renderTableRows(data[t].players, ctf, mvp && mvp.pid)}
       </div>`;
+    let winBannerHtml = '';
+    if (isEndMode) {
+      const low = endBannerText.toLowerCase();
+      const wc = low.includes('blue') ? TEAMC[2] : low.includes('red') ? TEAMC[1] : '#ffd23d';
+      winBannerHtml = `<div class="sb-winner" style="--wc:${wc}">${esc(endBannerText)}</div>`;
+    }
     const html = `
       <div class="sb-wrap" id="super-spectator-ui">
         <button class="sb-close-btn" id="sb-close-btn" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        ${winBannerHtml}
         <div class="sb-top">
           <div class="sb-team" style="--tc:${TEAMC[2]}"><i></i><span>BLUE</span><small>${data[2].players.length} PLAYERS</small></div>
           <div class="sb-mid"><div class="sb-score" style="--l:${TEAMC[2]};--r:${TEAMC[1]}"><b>${tScore(2)}</b><em>:</em><u>${tScore(1)}</u></div>
@@ -353,26 +373,45 @@
       overlayEl.innerHTML = html;
       lastHtml = html;
       const closeBtn = overlayEl.querySelector('#sb-close-btn');
-      if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); hideOverlay(); };
+      if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); endDismissed = isEndMode; hideOverlay(); };
     }
+    return true;
   }
-  let lastHtml = '', inTimer = 0;
+  let lastHtml = '', inTimer = 0, endOverlayActive = false, endDismissed = false;
 
-  function showOverlay(fromTouch) {
-    renderScoreboard();
+  function readWinnerBannerText(ag) {
+    const el = document.querySelector('.playersListTeamWonTitle');
+    const txt = el && (el.textContent || '').trim();
+    if (txt) return txt;
+    const data = extractEngineData();
+    if (!data) return 'MATCH ENDED';
+    const ctf = ag && ag.activeGamemode === 1;
+    const sum = (t, k) => data[t].players.reduce((a, p) => a + (+p[k] || 0), 0);
+    const b = ctf ? sum(2, 'flags') : sum(2, 'kills');
+    const r = ctf ? sum(1, 'flags') : sum(1, 'kills');
+    if (b > r) return 'BLUE TEAM WON';
+    if (r > b) return 'RED TEAM WON';
+    return 'DRAW';
+  }
+
+  function showOverlay(fromTouch, endBannerText) {
+    const ok = renderScoreboard(endBannerText);
+    if (!ok) return false;
+    endOverlayActive = !!endBannerText;
     if (overlayEl) {
-      mobileOpened = !!fromTouch;
+      mobileOpened = !!fromTouch || endOverlayActive;
       overlayEl.classList.toggle('sb-touch', mobileOpened);
-      overlayEl.onclick = mobileOpened ? (e) => { if (e.target === overlayEl) hideOverlay(); } : null;
+      overlayEl.onclick = mobileOpened ? (e) => { if (e.target === overlayEl) { if (endOverlayActive) endDismissed = true; hideOverlay(); } } : null;
       overlayEl.style.opacity = '1';
       overlayEl.classList.add('sb-in'); clearTimeout(inTimer); inTimer = setTimeout(() => overlayEl.classList.remove('sb-in'), 260);
       clearInterval(updateInterval);
-      updateInterval = setInterval(renderScoreboard, 500);
+      updateInterval = setInterval(() => renderScoreboard(endOverlayActive ? readWinnerBannerText((window.capturedMo || window.mo)?.gameManager?.activeGame) : ''), 500);
     }
     overlayVisible = true;
     const mo = window.capturedMo || window.mo;
     const ag = mo?.gameManager?.activeGame;
-    if (ag && ag.playersListDialog) ag.playersListDialog.visible = false;
+    if (!endOverlayActive && ag && ag.playersListDialog) ag.playersListDialog.visible = false;
+    return true;
   }
 
   function hideOverlay() {
@@ -383,17 +422,51 @@
     }
     overlayVisible = false;
     mobileOpened = false;
+    endOverlayActive = false;
+    document.documentElement.classList.remove('n1-sb-end-replace');
   }
 
-  // Sync with Narrow One's native mobile scoreboard button (playersListDialog.visible)
+  // Sync with Narrow One's native mobile scoreboard button AND match-end results screen
   setInterval(() => {
     const mo = window.capturedMo || window.mo;
     const ag = mo?.gameManager?.activeGame;
-    if (!ag || ag.gameEnded) return;
-    if (ag.playersListDialog && ag.playersListDialog.visible) {
-      ag.playersListDialog.visible = false;
-      if (overlayVisible && mobileOpened) hideOverlay();
-      else showOverlay(true);
+    if (!ag) {
+      document.documentElement.classList.remove('n1-sb-hide-vanilla', 'n1-sb-end-replace');
+      if (endOverlayActive) hideOverlay();
+      endDismissed = false;
+      return;
+    }
+
+    if (!ag.gameEnded) {
+      // Active match: hide vanilla scoreboard tables & intercept mobile scoreboard button
+      document.documentElement.classList.add('n1-sb-hide-vanilla');
+      document.documentElement.classList.remove('n1-sb-end-replace');
+      endDismissed = false;
+      if (endOverlayActive) hideOverlay();
+      if (ag.playersListDialog && ag.playersListDialog.visible) {
+        ag.playersListDialog.visible = false;
+        if (overlayVisible && mobileOpened) hideOverlay();
+        else showOverlay(true);
+      }
+      return;
+    }
+
+    // Match ended: release unconditional vanilla hide so match-end screen is never broken.
+    // While the game's match-end scoreboard (playersListDialog) is open and stats dialog isn't,
+    // replace it with Enhanced Scoreboard + Winner Banner (does not overlap N1 Podium or coin stats!).
+    document.documentElement.classList.remove('n1-sb-hide-vanilla');
+    const wantsEndBoard = !!(ag.playersListDialog && ag.playersListDialog.visible && !ag.gameOverStatsDialog);
+    if (wantsEndBoard && !endDismissed) {
+      const banner = readWinnerBannerText(ag);
+      if (!endOverlayActive) {
+        if (showOverlay(true, banner)) document.documentElement.classList.add('n1-sb-end-replace');
+      } else {
+        document.documentElement.classList.add('n1-sb-end-replace');
+        renderScoreboard(banner);
+      }
+    } else {
+      document.documentElement.classList.remove('n1-sb-end-replace');
+      if (endOverlayActive) hideOverlay();
     }
   }, 120);
 
