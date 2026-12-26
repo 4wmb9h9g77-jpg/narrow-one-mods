@@ -6,12 +6,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Found a bug? Fill out the details below so it can be reproduced and fixed quickly.
+        Please fill out all required fields below so the issue can be reproduced without back-and-forth questions.
 
   - type: dropdown
     id: mod
     attributes:
-      label: Which Mod?
+      label: Mod Name
       options:
         - Sanctum Glass UI Overhaul
         - True Enhanced Scoreboard
@@ -27,29 +27,93 @@ body:
         - N1 Replay Studio
         - N1 Touch Deck
         - N1 Sound Studio
-        - Other / Multiple Mods
+        - Multiple Mods / Other
     validations:
       required: true
 
   - type: input
-    id: env
+    id: version
     attributes:
-      label: Device, Browser & Userscript Manager
-      description: "Tell us your OS, browser, and extension."
-      placeholder: "e.g. iPhone 16e / Safari + Stay, or Windows 11 / Chrome + Tampermonkey"
+      label: Mod Version
+      description: Check the version shown in your userscript manager (e.g. Tampermonkey / Stay).
+      placeholder: "e.g. 27.2.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Device / OS
+      options:
+        - Windows
+        - macOS
+        - Linux / Chromebook
+        - iPhone / iPad (iOS)
+        - Android
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: device_model
+    attributes:
+      label: Device Model / OS Version
+      description: "Specify the exact device or OS version."
+      placeholder: "e.g. iPhone 16e (iOS 18.2), MacBook Air M2, Windows 11"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Chrome
+        - Safari
+        - Edge
+        - Brave
+        - Arc
+        - Firefox
+        - Opera
+        - Kiwi / Orion / Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: manager
+    attributes:
+      label: Userscript Manager
+      options:
+        - Tampermonkey
+        - Stay (iOS Safari)
+        - Userscripts (iOS Safari)
+        - Violentmonkey
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: standalone
+    attributes:
+      label: Does it happen with ONLY this mod enabled?
+      options:
+        - Yes (happens standalone)
+        - No (only when combined with other mods)
+        - Not tested yet
     validations:
       required: true
 
   - type: textarea
     id: details
     attributes:
-      label: What happened?
-      description: Describe the issue and how to reproduce it (screenshots help a lot!).
+      label: What happened & Steps to Reproduce
+      description: Describe what went wrong, what you expected, and how to reproduce it.
+      placeholder: "1. Join a match...\n2. Press Tab...\n3. Player icons are blank..."
     validations:
       required: true
 
   - type: textarea
-    id: other_mods
+    id: extra
     attributes:
-      label: Other Enabled Mods (Optional)
-      description: List any other Narrow One userscripts you have enabled at the same time.
+      label: Other Enabled Mods / Screenshots / Console Errors (Optional)
+      description: List any other enabled Narrow One mods, paste console errors, or attach screenshots.
