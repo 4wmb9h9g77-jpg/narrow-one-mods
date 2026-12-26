@@ -27,6 +27,7 @@ body:
         - N1 Replay Studio
         - N1 Touch Deck
         - N1 Sound Studio
+        - N1 Caster HUD
         - Multiple Mods / Other
     validations:
       required: true
