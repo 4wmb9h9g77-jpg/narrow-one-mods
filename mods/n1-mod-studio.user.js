@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Mod Studio (HUD Layout & Keybind Remapper)
 // @namespace    shellne.n1.mod-studio
-// @version      1.1.0
+// @version      1.1.1
 // @description  Safely move & scale any Narrow One mod HUD (CSS translate/scale, 6px drag threshold, lock, undo, 3s capture for key-triggered UIs) and remap any mod's hotkeys at the DOM event layer. Open with Alt+U (Mac: Option+U) or Ctrl+Shift+U.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -556,14 +556,15 @@
 
   const STUDIO_CSS = `
 #n1-studio-fab{
-  position:fixed;left:12px;bottom:12px;z-index:2147483600;
+  position:fixed;left:12px;bottom:72px;z-index:2147483600;
   display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
   background:rgba(10,16,28,.86);color:#e2f1ff;border:1px solid rgba(56,189,248,.45);
   font:600 11px/1 ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.4px;
-  cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.4);backdrop-filter:blur(8px);
-  user-select:none;transition:transform .12s,border-color .15s;
+  cursor:grab;box-shadow:0 4px 16px rgba(0,0,0,.4);backdrop-filter:blur(8px);
+  user-select:none;touch-action:none;transition:border-color .15s;
 }
-#n1-studio-fab:hover{transform:translateY(-1px);border-color:#38bdf8;}
+#n1-studio-fab:hover{border-color:#38bdf8;}
+#n1-studio-fab.dragging{cursor:grabbing;border-color:#facc15;box-shadow:0 6px 22px rgba(0,0,0,.55);}
 #n1-studio-fab .dot{width:7px;height:7px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8;}
 
 #n1-studio-banner{
@@ -682,8 +683,55 @@
       fabEl.id = 'n1-studio-fab';
       fabEl.type = 'button';
       fabEl.innerHTML = '<span class="dot"></span><span>MOD STUDIO</span>';
-      fabEl.title = IS_MAC ? 'Open N1 Mod Studio (Option+U or Ctrl+Shift+U)' : 'Open N1 Mod Studio (Alt+U or Ctrl+Shift+U)';
-      fabEl.addEventListener('click', () => toggleStudio());
+      fabEl.title = (IS_MAC ? 'Open N1 Mod Studio (Option+U or Ctrl+Shift+U)' : 'Open N1 Mod Studio (Alt+U or Ctrl+Shift+U)') + ' — Drag to move (resets on reload)';
+
+      // Session-only drag (never persisted, so a page reload always resets position cleanly)
+      let dragging = false, moved = false, startX = 0, startY = 0, origLeft = 0, origTop = 0, pid = null;
+      fabEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.stopPropagation();
+        dragging = true;
+        moved = false;
+        pid = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        const r = fabEl.getBoundingClientRect();
+        origLeft = r.left;
+        origTop = r.top;
+        try { fabEl.setPointerCapture(pid); } catch (err) {}
+      });
+      fabEl.addEventListener('pointermove', (e) => {
+        if (!dragging || e.pointerId !== pid) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        if (!moved) {
+          if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+          moved = true;
+          fabEl.classList.add('dragging');
+        }
+        const r = fabEl.getBoundingClientRect();
+        const maxL = Math.max(4, (window.innerWidth || 1000) - r.width - 4);
+        const maxT = Math.max(4, (window.innerHeight || 700) - r.height - 4);
+        const nx = Math.max(4, Math.min(maxL, origLeft + dx));
+        const ny = Math.max(4, Math.min(maxT, origTop + dy));
+        fabEl.style.left = Math.round(nx) + 'px';
+        fabEl.style.top = Math.round(ny) + 'px';
+        fabEl.style.bottom = 'auto';
+        fabEl.style.right = 'auto';
+      });
+      const endDrag = (e) => {
+        if (!dragging || (pid !== null && e.pointerId !== pid)) return;
+        dragging = false;
+        fabEl.classList.remove('dragging');
+        try { fabEl.releasePointerCapture(pid); } catch (err) {}
+        pid = null;
+      };
+      fabEl.addEventListener('pointerup', endDrag);
+      fabEl.addEventListener('pointercancel', endDrag);
+      fabEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (moved) { moved = false; return; }
+        toggleStudio();
+      });
       document.body.appendChild(fabEl);
     }
     fabEl.style.display = state.showFab ? 'flex' : 'none';
