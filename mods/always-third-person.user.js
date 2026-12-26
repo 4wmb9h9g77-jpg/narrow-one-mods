@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Narrow One - Always Third Person
 // @namespace    n1.tpv
-// @version      1.0.2
+// @version      1.0.3
 // @description  Keeps the camera in third person (behind you). Re-applies it when the game switches back to first person on respawn or round start. Shift+V cycles back / front / first person; on/off in the panel.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -118,13 +118,14 @@
       #n1tpv-panel .sw input:checked+span:after{transform:translateX(20px);background:#fff;}
       #n1tpv-panel .note{font-size:11px;color:#8a929c;margin-top:6px;line-height:1.5;}
       #n1tpv-fab{position:fixed;right:12px;bottom:108px;z-index:99997;width:38px;height:38px;border-radius:50%;
-        background:#20232a;border:1px solid #39404a;color:#8effc1;font-size:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}
+        background:#20232a;border:1px solid #39404a;color:#8effc1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}
     `;
     document.head.appendChild(style);
+    const CAM_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>';
     panel = document.createElement('div');
     panel.id = 'n1tpv-panel';
     panel.innerHTML = `
-      <h3>🎥 Third person</h3>
+      <h3 style="display:flex;align-items:center;gap:7px;">${CAM_SVG}<span>Third person</span></h3>
       <div class="body">
         <div class="row"><span>Always third person</span>
           <label class="sw"><input id="tpv-on" type="checkbox"><span></span></label></div>
@@ -134,7 +135,7 @@
       </div>`;
     document.body.appendChild(panel);
     fab = document.createElement('button');
-    fab.id = 'n1tpv-fab'; fab.title = 'Third person (Shift+V)'; fab.textContent = '🎥';
+    fab.id = 'n1tpv-fab'; fab.title = 'Third person (Shift+V)'; fab.innerHTML = CAM_SVG;
     fab.onclick = () => toggle();
     document.body.appendChild(fab);
     panel.querySelector('#tpv-on').onchange = (e) => { cfg.enabled = e.target.checked; saveCfg(); maintain(); };

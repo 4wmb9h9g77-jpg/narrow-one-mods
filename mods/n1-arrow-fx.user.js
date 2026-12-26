@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Arrow FX Studio
 // @namespace    shellne.n1.arrow-fx
-// @version      1.0.0
+// @version      1.0.1
 // @description  Mix-and-match custom 3D arrow core, flight trail, wall impact, and player hit/headshot effects (Flame, Sakura, Frost, Lightning, Rainbow, Starlight, Void) with custom colors and saved combo slots. Visual only, your own arrows on your own screen.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -944,6 +944,7 @@
   H.style('n1-afx-css', `
     #n1-afx-fab {
       position: fixed; right: 14px; bottom: 56px; z-index: 2147482600;
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,.55);
       background: rgba(11,16,30,.82); color: #e0f2fe; font: 700 11px/1 system-ui,-apple-system,sans-serif;
       letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(8px);
@@ -980,12 +981,16 @@
     #n1-afx-panel .hint { margin-top: 8px; font-size: 10px; color: #64748b; }
   `);
 
+  const AFX_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>';
+  const DICE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/></svg>';
+  const CLOSE_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
   let panel = null, fab = null;
   function buildUI() {
     if (document.getElementById('n1-afx-fab')) return;
     fab = document.createElement('button');
     fab.id = 'n1-afx-fab';
-    fab.textContent = '✦ ARROW FX';
+    fab.innerHTML = `${AFX_ICON}<span>ARROW FX</span>`;
     fab.classList.toggle('off', !cfg.enabled);
     if (!cfg.showFab) fab.style.display = 'none';
     fab.addEventListener('click', (e) => { e.stopPropagation(); togglePanel(); });
@@ -1015,11 +1020,11 @@
     const customVis = cfg.colorMode === 'custom' ? 'flex' : 'none';
     panel.innerHTML = `
       <div class="hdr">
-        <span class="title">✦ ARROW FX STUDIO</span>
+        <span class="title" style="display:inline-flex;align-items:center;gap:6px">${AFX_ICON}<span>ARROW FX STUDIO</span></span>
         <div style="display:flex;gap:6px;align-items:center">
           <button class="chip ${cfg.enabled ? 'act' : ''}" id="afx-on">${cfg.enabled ? 'ON' : 'OFF'}</button>
-          <button class="chip" id="afx-rand" title="Random Mix">🎲 Mix</button>
-          <button class="xbtn" id="afx-x">✕</button>
+          <button class="chip" id="afx-rand" title="Random Mix" style="display:inline-flex;align-items:center;gap:4px">${DICE_ICON}<span>Mix</span></button>
+          <button class="xbtn" id="afx-x" style="display:inline-flex;align-items:center;justify-content:center">${CLOSE_ICON}</button>
         </div>
       </div>
 

@@ -1,20 +1,102 @@
 // ==UserScript==
 // @name         Narrow One - True Enhanced Scoreboard (v26.2 Layout Fix)
-// @version      27.0.1
-// @description  Hold Tab for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars and MVP.
+// @version      27.1.0
+// @description  Hold Tab (or tap the mobile scoreboard button) for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars and MVP.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
-// @run-at       document-idle
+// @run-at       document-start
+// @inject-into  page
+// @noframes
 // @downloadURL  https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js
 // @updateURL    https://raw.githubusercontent.com/4wmb9h9g77-jpg/narrow-one-mods/main/mods/true-enhanced-scoreboard-v26-2-layout-fix.user.js
 // ==/UserScript==
 
-(function () {
+(function __n1BootScoreboard() {
   'use strict';
+  if (window.top !== window) return;
+  if (!window.__N1_SB_IN_PAGE__) {
+    const injectPage = () => {
+      const parent = document.head || document.documentElement;
+      if (!parent) { document.addEventListener('DOMContentLoaded', injectPage, { once: true }); return; }
+      const s = document.createElement('script');
+      s.textContent = 'window.__N1_SB_IN_PAGE__=1;(' + __n1BootScoreboard.toString() + ')();';
+      parent.appendChild(s);
+      s.remove();
+    };
+    let inPage = false;
+    try {
+      const parent = document.head || document.documentElement;
+      if (parent) {
+        const probe = document.createElement('script');
+        probe.textContent = 'window.__N1_SB_PROBE__=1;';
+        parent.appendChild(probe);
+        probe.remove();
+        inPage = !!window.__N1_SB_PROBE__;
+        try { delete window.__N1_SB_PROBE__; } catch (e) {}
+      }
+    } catch (e) {}
+    if (!inPage) { injectPage(); return; }
+    window.__N1_SB_IN_PAGE__ = 1;
+  }
+
+  // Standalone engine capture fallback (reuses __N1HUB__ if another N1 mod already set it up)
+  if (!window.__N1HUB__) {
+    const CAP_ID = 'n1_' + Math.random().toString(36).slice(2, 8);
+    const NativeWS = window.WebSocket;
+    const capBuf = () => {
+      const bytes = new TextEncoder().encode(JSON.stringify({ id: CAP_ID, c: 'window.capturedMo = main;' }));
+      const buf = new ArrayBuffer(8 + Math.ceil(bytes.length / 4) * 4);
+      new Uint32Array(buf, 0, 2).set([55, bytes.length]);
+      new Uint8Array(buf).set(bytes, 8);
+      return buf;
+    };
+    const isCapReply = (d) => {
+      try {
+        const ab = d instanceof ArrayBuffer ? d : ArrayBuffer.isView(d) ? d.buffer : null;
+        if (!ab || ab.byteLength < 8 || new Uint32Array(ab, 0, 1)[0] !== 32) return false;
+        const n = new Uint32Array(ab, 4, 1)[0];
+        return new TextDecoder().decode(new Uint8Array(ab, 8, Math.min(n, ab.byteLength - 8))).includes(CAP_ID);
+      } catch (e) { return false; }
+    };
+    class N1WS extends NativeWS {
+      constructor(...args) {
+        super(...args);
+        const tryCap = () => {
+          if (window.capturedMo || this.readyState !== 1) return;
+          const origParse = JSON.parse;
+          try {
+            JSON.parse = function (t) { return t instanceof ArrayBuffer || t === '[object ArrayBuffer]' ? {} : origParse.apply(this, arguments); };
+            this.dispatchEvent(new MessageEvent('message', { data: capBuf() }));
+          } catch (e) {} finally { JSON.parse = origParse; }
+        };
+        this.addEventListener('open', () => { setTimeout(tryCap, 1500); setTimeout(tryCap, 5000); setTimeout(tryCap, 10000); });
+      }
+      send(d) { return isCapReply(d) ? undefined : super.send(d); }
+    }
+    window.WebSocket = N1WS;
+    const H = (window.__N1HUB__ = { version: 'standalone', mods: [], frame: new Set(), started: new Set() });
+    H.mo = () => window.capturedMo || (typeof window.mo === 'object' ? window.mo : null);
+    H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+    H.style = (id, css) => {
+      const put = () => {
+        if (document.getElementById(id)) return;
+        const el = document.createElement('style'); el.id = id; el.textContent = css;
+        (document.head || document.documentElement).appendChild(el);
+      };
+      document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+    };
+    let loopOn = false;
+    H.onFrame = (fn) => {
+      H.frame.add(fn);
+      if (loopOn) return; loopOn = true;
+      (function tick() { for (const f of H.frame) { try { f(); } catch (e) {} } requestAnimationFrame(tick); })();
+    };
+  }
 
   const CFG = { toggleKey: 'Tab', holdToShow: true };
   let overlayVisible = false;
+  let mobileOpened = false;
   let overlayEl = null;
   let updateInterval = null;
 
@@ -86,8 +168,17 @@
     .sb-empty { padding: 18px; text-align: center; font: 700 9px CyOrbitron, sans-serif; letter-spacing: .3em; color: rgba(216,251,255,.25); }
 
     .playersListContainer, .playersListTeam { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    #no-enhanced-scoreboard.sb-touch { pointer-events: auto; }
+    .sb-close-btn { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(0,242,255,.35); background: rgba(6,16,28,.85); color: #d8fbff; display: none; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+    #no-enhanced-scoreboard.sb-touch .sb-close-btn { display: inline-flex; }
+    @media (max-width: 760px) {
+      .sb-wrap { width: 94%; max-height: 84vh; overflow-y: auto; }
+      .sb-cols { grid-template-columns: 1fr; }
+      .sb-col + .sb-col { border-left: none; border-top: 1px solid rgba(0,242,255,.12); }
+    }
   `;
-  document.head.appendChild(style);
+  const mountStyle = () => (document.head || document.documentElement).appendChild(style);
+  if (document.head || document.documentElement) mountStyle(); else document.addEventListener('DOMContentLoaded', mountStyle, { once: true });
 
   function extractEngineData() {
     const mo = window.capturedMo || window.mo;
@@ -170,6 +261,7 @@
       </div>`;
     const html = `
       <div class="sb-wrap" id="super-spectator-ui">
+        <button class="sb-close-btn" id="sb-close-btn" aria-label="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="sb-top">
           <div class="sb-team" style="--tc:${TEAMC[2]}"><i></i><span>BLUE</span><small>${data[2].players.length} PLAYERS</small></div>
           <div class="sb-mid"><div class="sb-score" style="--l:${TEAMC[2]};--r:${TEAMC[1]}"><b>${tScore(2)}</b><em>:</em><u>${tScore(1)}</u></div>
@@ -179,13 +271,21 @@
         <div class="sb-cols">${col(2, 'BLUE')}${col(1, 'RED')}</div>
       </div>`;
     // rebuild only when something changed: rebuilding every tick restarted the open animation (the board blinked)
-    if (html !== lastHtml) { overlayEl.innerHTML = html; lastHtml = html; }
+    if (html !== lastHtml) {
+      overlayEl.innerHTML = html;
+      lastHtml = html;
+      const closeBtn = overlayEl.querySelector('#sb-close-btn');
+      if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); hideOverlay(); };
+    }
   }
   let lastHtml = '', inTimer = 0;
 
-  function showOverlay() {
+  function showOverlay(fromTouch) {
     renderScoreboard();
     if (overlayEl) {
+      mobileOpened = !!fromTouch;
+      overlayEl.classList.toggle('sb-touch', mobileOpened);
+      overlayEl.onclick = mobileOpened ? (e) => { if (e.target === overlayEl) hideOverlay(); } : null;
       overlayEl.style.opacity = '1';
       overlayEl.classList.add('sb-in'); clearTimeout(inTimer); inTimer = setTimeout(() => overlayEl.classList.remove('sb-in'), 260);
       clearInterval(updateInterval);
@@ -200,10 +300,24 @@
   function hideOverlay() {
     if (overlayEl) {
       overlayEl.style.opacity = '0';
+      overlayEl.classList.remove('sb-touch');
       clearInterval(updateInterval);
     }
     overlayVisible = false;
+    mobileOpened = false;
   }
+
+  // Sync with Narrow One's native mobile scoreboard button (playersListDialog.visible)
+  setInterval(() => {
+    const mo = window.capturedMo || window.mo;
+    const ag = mo?.gameManager?.activeGame;
+    if (!ag || ag.gameEnded) return;
+    if (ag.playersListDialog && ag.playersListDialog.visible) {
+      ag.playersListDialog.visible = false;
+      if (overlayVisible && mobileOpened) hideOverlay();
+      else showOverlay(true);
+    }
+  }, 120);
 
   let initInterval = setInterval(() => {
       const mo = window.capturedMo || window.mo;

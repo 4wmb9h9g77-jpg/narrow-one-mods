@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Narrow One - Handy Utilities
 // @namespace    n1.handy
-// @version      1.4.1
+// @version      1.4.2
 // @description  Handy pack: 1. info panel (position, facing, FPS, ping, HP, session K/D; shown while Tab is held) 2. hit marker and sounds (separate effects for headshots and kills). Every feature can be toggled. Works on its own.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -419,13 +419,14 @@
       #n1h-panel .sw input:checked+span:after{transform:translateX(20px);background:#fff;}
       #n1h-panel .foot{padding:0 15px 13px;} #n1h-panel .foot button{width:100%;padding:8px;border:none;border-radius:6px;background:#3a6df0;color:#fff;font-weight:600;cursor:pointer;}
       #n1h-fab{position:fixed;right:12px;bottom:60px;z-index:99997;width:38px;height:38px;border-radius:50%;
-        background:#20232a;border:1px solid #39404a;color:#8effc1;font-size:17px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}
+        background:#20232a;border:1px solid #39404a;color:#8effc1;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}
     `;
     document.head.appendChild(style);
+    const TOOL_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
     panel = document.createElement('div');
     panel.id = 'n1h-panel';
     panel.innerHTML = `
-      <h3>🛠 HANDY UTILITIES</h3>
+      <h3 style="display:flex;align-items:center;gap:7px;">${TOOL_SVG}<span>HANDY UTILITIES</span></h3>
       <div class="body">
         <div class="row"><span class="lbl">Info panel (Tab)<div class="note">Position / facing / FPS / ping / K-D</div></span>
           <label class="sw"><input id="h-info" type="checkbox"><span></span></label></div>
@@ -441,7 +442,7 @@
       <div class="foot"><button id="h-reset">Reset session stats</button></div>`;
     document.body.appendChild(panel);
     fab = document.createElement('button');
-    fab.id = 'n1h-fab'; fab.title = 'Handy (Shift+H)'; fab.textContent = '🛠';
+    fab.id = 'n1h-fab'; fab.title = 'Handy (Shift+H)'; fab.innerHTML = TOOL_SVG;
     fab.onclick = () => togglePanel();
     document.body.appendChild(fab);
 
