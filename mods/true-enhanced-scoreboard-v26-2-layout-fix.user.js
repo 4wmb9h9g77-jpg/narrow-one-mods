@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Narrow One - True Enhanced Scoreboard (v26.2 Layout Fix)
-// @version      27.1.0
+// @version      27.2.0
 // @description  Hold Tab (or tap the mobile scoreboard button) for a cyber scoreboard: team score, both teams side by side, score, K/D, flags, ping bars and MVP.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -100,6 +100,80 @@
   let overlayEl = null;
   let updateInterval = null;
 
+  // Built-in AvatarHub fallback so scoreboard avatars always render standalone
+  // (reuses an existing window.AvatarHub if another N1 mod already initialized it)
+  if (!window.AvatarHub) {
+    const DEFAULT_AVATAR = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    window.AvatarHub = {
+      cache: new Map(),
+      getUrl(pid) {
+        const d = this.cache.get(pid);
+        return d && d.url ? d.url : DEFAULT_AVATAR;
+      },
+      getAvatar(_player, pid) {
+        const d = this.cache.get(pid);
+        return d && d.url ? d.image : null;
+      },
+      _getDefaultImage() { return DEFAULT_AVATAR; },
+      syncPlayers(ag) {
+        if (!ag || !ag.players || !ag.gameStarted) {
+          for (const d of this.cache.values()) {
+            if (d.ref && typeof d.ref.destructor === 'function') { try { d.ref.destructor(); } catch (e) {} }
+          }
+          this.cache.clear();
+          return;
+        }
+        const latest = new Set(ag.players.keys());
+        for (const [pid, d] of this.cache.entries()) {
+          if (!latest.has(pid)) {
+            if (d.ref && typeof d.ref.destructor === 'function') { try { d.ref.destructor(); } catch (e) {} }
+            this.cache.delete(pid);
+          }
+        }
+        for (const [pid, player] of ag.players.entries()) {
+          const cached = this.cache.get(pid);
+          let hash = 'no-config';
+          if (player && typeof player.getSmallAvatar === 'function') {
+            try {
+              const sm = player.getSmallAvatar();
+              if (sm && sm.config) hash = JSON.stringify(sm.config);
+            } catch (e) {}
+          }
+          if (!cached) {
+            this._fetchNewAvatar(player, pid, hash);
+          } else if (cached.name !== player.playerName || cached.configHash !== hash) {
+            if (cached.ref && typeof cached.ref.destructor === 'function') { try { cached.ref.destructor(); } catch (e) {} }
+            this.cache.delete(pid);
+            this._fetchNewAvatar(player, pid, hash);
+          }
+        }
+      },
+      _fetchNewAvatar(player, pid, configHash) {
+        const data = { name: player && player.playerName, configHash, ref: null, url: null, image: new Image() };
+        this.cache.set(pid, data);
+        (async () => {
+          if (!player || typeof player.getSmallAvatar !== 'function') return;
+          const sm = player.getSmallAvatar();
+          if (!sm || typeof sm.getBlobUrlReference !== 'function') return;
+          const ref = sm.getBlobUrlReference();
+          data.ref = ref;
+          if (!ref) return;
+          const url = typeof ref.getBlobUrl === 'function' ? await ref.getBlobUrl() : (typeof ref === 'string' ? ref : null);
+          if (url && this.cache.get(pid) === data) {
+            data.url = url;
+            data.image.src = url;
+            window.dispatchEvent(new CustomEvent('AvatarHub:Update', { detail: { pid, url } }));
+          }
+        })().catch(() => {});
+      },
+    };
+    setInterval(() => {
+      const mo = window.capturedMo || window.mo;
+      const ag = mo?.gameManager?.activeGame;
+      if (window.AvatarHub && typeof window.AvatarHub.syncPlayers === 'function') window.AvatarHub.syncPlayers(ag);
+    }, 1000);
+  }
+
   // Avatar updates from AvatarHub
   window.addEventListener('AvatarHub:Update', (e) => {
       const { pid, url } = e.detail;
@@ -184,6 +258,10 @@
     const mo = window.capturedMo || window.mo;
     const ag = mo?.gameManager?.activeGame;
     if (!ag || !ag.players) return null;
+
+    if (window.AvatarHub && typeof window.AvatarHub.syncPlayers === 'function') {
+      try { window.AvatarHub.syncPlayers(ag); } catch (e) {}
+    }
 
     const myPlayer = ag.getMyPlayer ? ag.getMyPlayer() : null;
     const myPid = myPlayer ? myPlayer.playerId : null;

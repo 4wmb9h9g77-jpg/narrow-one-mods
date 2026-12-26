@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Narrow One - Always Third Person
 // @namespace    n1.tpv
-// @version      1.0.3
+// @version      1.0.4
 // @description  Keeps the camera in third person (behind you). Re-applies it when the game switches back to first person on respawn or round start. Shift+V cycles back / front / first person; on/off in the panel.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -38,6 +38,60 @@
     } catch (e) {}
     if (!inPage) { injectPage(); return; }
     window.__N1_TPV_IN_PAGE__ = 1;
+  }
+
+  // Standalone engine capture base (reuses __N1HUB__ if another N1 mod already set it up)
+  if (!window.__N1HUB__) {
+    const CAP_ID = 'n1_' + Math.random().toString(36).slice(2, 8);
+    const NativeWS = window.WebSocket;
+    const capBuf = () => {
+      const bytes = new TextEncoder().encode(JSON.stringify({ id: CAP_ID, c: 'window.capturedMo = main;' }));
+      const buf = new ArrayBuffer(8 + Math.ceil(bytes.length / 4) * 4);
+      new Uint32Array(buf, 0, 2).set([55, bytes.length]);
+      new Uint8Array(buf).set(bytes, 8);
+      return buf;
+    };
+    const isCapReply = (d) => {
+      try {
+        const ab = d instanceof ArrayBuffer ? d : ArrayBuffer.isView(d) ? d.buffer : null;
+        if (!ab || ab.byteLength < 8 || new Uint32Array(ab, 0, 1)[0] !== 32) return false;
+        const n = new Uint32Array(ab, 4, 1)[0];
+        return new TextDecoder().decode(new Uint8Array(ab, 8, Math.min(n, ab.byteLength - 8))).includes(CAP_ID);
+      } catch (e) { return false; }
+    };
+    class N1WS extends NativeWS {
+      constructor(...args) {
+        super(...args);
+        const tryCap = () => {
+          if (window.capturedMo || this.readyState !== 1) return;
+          const origParse = JSON.parse;
+          try {
+            JSON.parse = function (t) { return t instanceof ArrayBuffer || t === '[object ArrayBuffer]' ? {} : origParse.apply(this, arguments); };
+            this.dispatchEvent(new MessageEvent('message', { data: capBuf() }));
+          } catch (e) {} finally { JSON.parse = origParse; }
+        };
+        this.addEventListener('open', () => { setTimeout(tryCap, 1500); setTimeout(tryCap, 5000); setTimeout(tryCap, 10000); });
+      }
+      send(d) { return isCapReply(d) ? undefined : super.send(d); }
+    }
+    window.WebSocket = N1WS;
+    const H = window.__N1HUB__ = { version: 'standalone', mods: [], frame: new Set(), started: new Set() };
+    H.mo = () => window.capturedMo || (typeof window.mo === 'object' ? window.mo : null);
+    H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+    H.style = (id, css) => {
+      const put = () => {
+        if (document.getElementById(id)) return;
+        const el = document.createElement('style'); el.id = id; el.textContent = css;
+        (document.head || document.documentElement).appendChild(el);
+      };
+      document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+    };
+    let loopOn = false;
+    H.onFrame = (fn) => {
+      H.frame.add(fn);
+      if (loopOn) return; loopOn = true;
+      (function tick() { for (const f of H.frame) { try { f(); } catch (e) {} } requestAnimationFrame(tick); })();
+    };
   }
 
   const CFG_KEY = 'N1_TPV_v1';
