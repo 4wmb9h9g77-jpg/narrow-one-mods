@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Trophy Bow Switcher (Local Visual)
 // @namespace    shellne.n1.trophy-bow
-// @version      1.0.0
+// @version      1.0.1
 // @description  Switch your own bow's local visual appearance to Tournament Trophy Bows (or any official bow skin in shopConfig) on your own screen only. Never modifies server data or other players.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -113,9 +113,56 @@
   catch (e) { cfg = Object.assign({}, DEFAULTS); }
   const saveCfg = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} };
 
-  const TB = (window.__N1_TROPHY_BOW__ = { version: '1.0.0', cfg, refresh: null });
+  const TB = (window.__N1_TROPHY_BOW__ = { version: '1.0.1', cfg, main: null, refresh: null });
 
-  function getMain() { return H.mo ? H.mo() : (window.capturedMo || null); }
+  // Catch `main` and `BowAssetLoader` at startup (even in lobby before joining a match)
+  function trapProp(name, cb) {
+    try {
+      Object.defineProperty(Object.prototype, name, {
+        configurable: true,
+        set(v) {
+          Object.defineProperty(this, name, { value: v, writable: true, configurable: true, enumerable: true });
+          try { cb(this); } catch (e) {}
+        },
+      });
+    } catch (e) {}
+  }
+  const untrapProp = (name) => { try { delete Object.prototype[name]; } catch (e) {} };
+  trapProp('mainInfoTextManager', (o) => {
+    TB.main = o;
+    if (!window.capturedMo) window.capturedMo = o;
+    untrapProp('mainInfoTextManager');
+  });
+  setTimeout(() => untrapProp('mainInfoTextManager'), 60000);
+
+  let protoPatched = false;
+  function patchBowLoaderProto(proto) {
+    if (!proto || protoPatched || typeof proto.setConfig !== 'function') return;
+    protoPatched = true;
+    const origSetConfig = proto.setConfig;
+    proto.setConfig = function (opts) {
+      if (opts && cfg.mode !== 'off') {
+        const pl = getMyPlayer();
+        const isMyBow = !!(pl && pl.bowWeapon && pl.bowWeapon.bowAssetLoader === this);
+        if (isMyBow) {
+          const ov = resolveOverride(opts.bowId, opts.skins);
+          if (ov) {
+            return origSetConfig.call(this, Object.assign({}, opts, { bowId: ov.bowId, skins: ov.skins }));
+          }
+        }
+      }
+      return origSetConfig.call(this, opts);
+    };
+  }
+  trapProp('arrowObjectsConfig', (o) => {
+    if (o && typeof o.setConfig === 'function' && typeof o.waitForLoad === 'function') {
+      patchBowLoaderProto(Object.getPrototypeOf(o));
+      untrapProp('arrowObjectsConfig');
+    }
+  });
+  setTimeout(() => untrapProp('arrowObjectsConfig'), 60000);
+
+  function getMain() { return TB.main || (H.mo ? H.mo() : null) || window.capturedMo || null; }
   function getMyPlayer() {
     const mo = getMain();
     const g = mo && mo.gameManager && mo.gameManager.activeGame;
@@ -214,36 +261,46 @@
     const pl = getMyPlayer();
     if (!pl || !pl.bowWeapon || !pl.bowWeapon.bowAssetLoader) return false;
     const loader = pl.bowWeapon.bowAssetLoader;
-    if (!patchedLoaders.has(loader)) {
+    if (!protoPatched) patchBowLoaderProto(Object.getPrototypeOf(loader));
+    if (!protoPatched && !patchedLoaders.has(loader)) {
       patchedLoaders.add(loader);
       const origSetConfig = loader.setConfig.bind(loader);
-      loader.__tbOrigSetConfig = origSetConfig;
       loader.setConfig = function (opts) {
         if (opts && cfg.mode !== 'off') {
           const ov = resolveOverride(opts.bowId, opts.skins);
-          if (ov) {
-            return origSetConfig(Object.assign({}, opts, { bowId: ov.bowId, skins: ov.skins }));
-          }
+          if (ov) return origSetConfig(Object.assign({}, opts, { bowId: ov.bowId, skins: ov.skins }));
         }
         return origSetConfig(opts);
       };
-      // Trigger immediate refresh once hooked
-      try { pl.bowWeapon.updateBowAsset(); } catch (e) {}
     }
     return true;
   }
 
   function applyNow() {
-    ensurePlayerHook();
+    const ok = ensurePlayerHook();
     const pl = getMyPlayer();
     if (pl && pl.bowWeapon && typeof pl.bowWeapon.updateBowAsset === 'function') {
-      try { pl.bowWeapon.updateBowAsset(); } catch (e) {}
+      try {
+        pl.bowWeapon.updateBowAsset();
+        const mo = getMain();
+        if (mo && mo.renderer && mo.renderer.renderWorthyEventHappened) mo.renderer.renderWorthyEventHappened();
+        return true;
+      } catch (e) { console.warn('[TrophyBow] apply error', e); }
     }
+    return ok;
   }
   TB.refresh = applyNow;
 
-  // Lightweight watcher (only checks when active player / bowWeapon changes)
-  setInterval(ensurePlayerHook, 600);
+  // Lightweight watcher: reapplies once when entering a match or changing weapon
+  let lastAppliedLoader = null;
+  setInterval(() => {
+    const pl = getMyPlayer();
+    const loader = pl && pl.bowWeapon && pl.bowWeapon.bowAssetLoader;
+    if (loader && loader !== lastAppliedLoader) {
+      lastAppliedLoader = loader;
+      if (cfg.mode !== 'off') applyNow();
+    }
+  }, 500);
 
   // ------------------------------------------------------------------
   // Compact UI Picker (Desktop + Mobile Touch Friendly, Draggable FAB)
@@ -342,6 +399,7 @@
         <span>Keep my equipped bow tip</span>
         <button class="chip ${cfg.keepTip ? 'act' : ''}" id="tb-tip">${cfg.keepTip ? 'ON' : 'OFF'}</button>
       </div>
+      <div class="hint" id="tb-status" style="color:#93c5fd">${getMyPlayer() && getMyPlayer().bowWeapon ? `Status: Live (${curBowId}) · ${cfg.mode === 'off' ? 'Original' : 'Override active'}` : (getMain() ? 'Status: Engine ready — spawn in a match to see your bow' : 'Status: Waiting for game engine...')}</div>
       <div class="hint">Local visual only (your screen only; never sent to server). Drag button to move (resets on reload). Hotkey: Alt+B / Ctrl+Shift+B.</div>
     `;
 
@@ -365,6 +423,9 @@
   function togglePanel(force) {
     if (!panel) return;
     const open = typeof force === 'boolean' ? force : !panel.classList.contains('open');
+    if (open && document.pointerLockElement) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
     panel.classList.toggle('open', open);
     if (open) renderPanel();
   }
