@@ -86,6 +86,8 @@
       };
       document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
     };
+    H.addStyle = H.style;
+    H.removeStyle = (id) => { const el = document.getElementById(id); if (el) el.remove(); };
     let loopOn = false;
     H.onFrame = (fn) => {
       H.frame.add(fn);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Caster HUD (Tournament & Replay Broadcast)
 // @namespace    shellne.n1.caster-hud
-// @version      1.0.0
+// @version      1.0.1
 // @description  Esports broadcast overlay for Narrow One spectators and N1 Replay Studio playback: top scoreboard with custom team names & flag status, side team rosters with avatars, live HP bars, weapon classes, K/D/F, click-to-POV switching, and broadcast event feed. Strictly disabled during live play.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -104,6 +104,17 @@
       (function tick() { for (const f of H.frame) { try { f(); } catch (e) {} } requestAnimationFrame(tick); })();
     };
   }
+  if (!H.whenBody) H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+  if (!H.style) H.style = (id, css) => {
+    if (typeof H.addStyle === 'function') return H.addStyle(id, css);
+    const put = () => { if (document.getElementById(id)) return; const el = document.createElement('style'); el.id = id; el.textContent = css; (document.head || document.documentElement).appendChild(el); };
+    document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+  };
+  if (!H.addStyle) H.addStyle = H.style;
+  if (!H.onFrame) H.onFrame = (fn) => {
+    if (H.frame && typeof H.frame.add === 'function') { H.frame.add(fn); return; }
+    (function tick() { try { fn(); } catch (e) {} requestAnimationFrame(tick); })();
+  };
 
   // Built-in AvatarHub fallback (100% standalone, reuses existing window.AvatarHub if present)
   if (!window.AvatarHub) {

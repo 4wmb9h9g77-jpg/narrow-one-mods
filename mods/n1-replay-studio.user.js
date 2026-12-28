@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Replay Studio
 // @namespace    shellne.n1.replay-studio
-// @version      1.0.0
+// @version      1.0.1
 // @description  Serverless in-browser match recorder & spectator replay studio for Narrow One (IndexedDB + .n1replay import/export, 0.25x-4x speed, timeline seek, smooth 1st/3rd-person POV & free-cam, plus replay-only hitbox & arrow trail debug overlays).
 // @author       shellne
 // @match        *://narrow.one/*
@@ -107,6 +107,17 @@
       })();
     };
   }
+  if (!H.whenBody) H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+  if (!H.style) H.style = (id, css) => {
+    if (typeof H.addStyle === 'function') return H.addStyle(id, css);
+    const put = () => { if (document.getElementById(id)) return; const el = document.createElement('style'); el.id = id; el.textContent = css; (document.head || document.documentElement).appendChild(el); };
+    document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+  };
+  if (!H.addStyle) H.addStyle = H.style;
+  if (!H.onFrame) H.onFrame = (fn) => {
+    if (H.frame && typeof H.frame.add === 'function') { H.frame.add(fn); return; }
+    (function tick() { try { fn(); } catch (e) {} requestAnimationFrame(tick); })();
+  };
 
   // ------------------------------------------------------------------
   // Constants & Settings

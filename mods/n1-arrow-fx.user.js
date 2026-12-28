@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Arrow FX Studio
 // @namespace    shellne.n1.arrow-fx
-// @version      1.0.2
+// @version      1.0.3
 // @description  Mix-and-match custom 3D arrow core, flight trail, wall impact, and player hit/headshot effects (Flame, Sakura, Frost, Lightning, Rainbow, Starlight, Void) with custom colors and saved combo slots. Visual only, your own arrows on your own screen.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -106,6 +106,17 @@
       })();
     };
   }
+  if (!H.whenBody) H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+  if (!H.style) H.style = (id, css) => {
+    if (typeof H.addStyle === 'function') return H.addStyle(id, css);
+    const put = () => { if (document.getElementById(id)) return; const el = document.createElement('style'); el.id = id; el.textContent = css; (document.head || document.documentElement).appendChild(el); };
+    document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+  };
+  if (!H.addStyle) H.addStyle = H.style;
+  if (!H.onFrame) H.onFrame = (fn) => {
+    if (H.frame && typeof H.frame.add === 'function') { H.frame.add(fn); return; }
+    (function tick() { try { fn(); } catch (e) {} requestAnimationFrame(tick); })();
+  };
 
   // ------------------------------------------------------------------
   // Config & Presets

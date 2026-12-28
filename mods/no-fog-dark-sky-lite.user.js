@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Narrow One - No Fog & Dark Sky (Lite)
 // @namespace    narrow.one/so.lite
-// @version      1.1.0
+// @version      1.1.1
 // @description  Lightweight moonlit night shader pack for mobile & low-end devices: night sky, stars, moon, light clouds, waves & fake sky reflections, dynamic map lamps, material tagging & wind sway, inline ACES grading, player readability, and ultra-light dynamic-only moon shadows for players & bows (512px, zero map shadow; Alt+L to toggle). Visual only.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -40,6 +40,12 @@
     if (!inPage) { injectPage(); return; }
     window.__N1_NIGHT_LITE_IN_PAGE__ = 1;
   }
+  // Mutual-exclusion guard with No Fog & Dark Sky (Full) so both never double-hook shaders/renderer
+  if (window.__N1_NIGHT_OWNER__) {
+    console.log('[NightRealism Lite] skipped: another NightRealism (' + window.__N1_NIGHT_OWNER__ + ') is already active');
+    return;
+  }
+  window.__N1_NIGHT_OWNER__ = 'lite';
 
   // =====================================================================
   // Settings (Single-pass mobile-friendly NightRealism: 0 FBOs, 0 extra passes)

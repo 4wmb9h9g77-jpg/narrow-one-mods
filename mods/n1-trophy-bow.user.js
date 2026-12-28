@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Trophy Bow Switcher (Local Visual)
 // @namespace    shellne.n1.trophy-bow
-// @version      1.0.1
+// @version      1.0.2
 // @description  Switch your own bow's local visual appearance to Tournament Trophy Bows (or any official bow skin in shopConfig) on your own screen only. Never modifies server data or other players.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -96,6 +96,13 @@
       document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
     };
   }
+  if (!H.whenBody) H.whenBody = (fn) => (document.body ? fn() : document.addEventListener('DOMContentLoaded', fn, { once: true }));
+  if (!H.style) H.style = (id, css) => {
+    if (typeof H.addStyle === 'function') return H.addStyle(id, css);
+    const put = () => { if (document.getElementById(id)) return; const el = document.createElement('style'); el.id = id; el.textContent = css; (document.head || document.documentElement).appendChild(el); };
+    document.documentElement ? put() : document.addEventListener('DOMContentLoaded', put, { once: true });
+  };
+  if (!H.addStyle) H.addStyle = H.style;
 
   // ------------------------------------------------------------------
   // Config & Presets
