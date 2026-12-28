@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Arrow FX Studio
 // @namespace    shellne.n1.arrow-fx
-// @version      1.0.3
+// @version      1.0.4
 // @description  Mix-and-match custom 3D arrow core, flight trail, wall impact, and player hit/headshot effects (Flame, Sakura, Frost, Lightning, Rainbow, Starlight, Void) with custom colors and saved combo slots. Visual only, your own arrows on your own screen.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -958,7 +958,7 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(125,211,252,.55);
       background: rgba(11,16,30,.82); color: #e0f2fe; font: 700 11px/1 system-ui,-apple-system,sans-serif;
-      letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(8px);
+      letter-spacing: .8px; cursor: pointer;
       box-shadow: 0 4px 16px rgba(0,0,0,.45); user-select: none; -webkit-tap-highlight-color: transparent;
     }
     #n1-afx-fab.off { opacity: .55; border-color: rgba(148,163,184,.35); }
@@ -967,7 +967,7 @@
       width: min(340px, calc(100vw - 24px)); max-height: min(76vh, 580px); overflow-y: auto;
       background: rgba(10,15,28,.94); color: #e2e8f0; border: 1px solid rgba(125,211,252,.35);
       border-radius: 14px; padding: 14px; font: 500 12px/1.4 system-ui,-apple-system,sans-serif;
-      box-shadow: 0 18px 48px rgba(0,0,0,.65); backdrop-filter: blur(14px); display: none;
+      box-shadow: 0 18px 48px rgba(0,0,0,.65); display: none;
     }
     #n1-afx-panel.open { display: block; }
     #n1-afx-panel .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

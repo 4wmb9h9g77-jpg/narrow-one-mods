@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Kill Feed
 // @namespace    shellne.n1.kill-feed
-// @version      3.2.0
+// @version      3.2.1
 // @description  Compact kill feed: weapon and headshot icons, distance, streak tags, assists, flag events, optional center kill/death banner (Alt+K, off by default), and players joining and leaving.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -290,7 +290,6 @@
           font: 700 13.5px/1 CyRajdhani, Rajdhani, 'Segoe UI', sans-serif; letter-spacing: .01em; color: #f2fbff; white-space: nowrap;
           background: linear-gradient(90deg, rgba(10,16,30,.58), rgba(10,16,30,.78)); border: 1px solid rgba(255,255,255,.07);
           box-shadow: 0 6px 16px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.06);
-          -webkit-backdrop-filter: blur(8px) saturate(1.4); backdrop-filter: blur(8px) saturate(1.4);
           animation: kfIn .36s cubic-bezier(.16,1.25,.3,1) both; transition: opacity .35s, transform .35s, max-height .35s .1s, margin .35s .1s, padding .35s .1s; max-height: 28px; }
         .kf-e::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2.5px; background: var(--kc, rgba(255,255,255,.25)); box-shadow: 0 0 10px var(--kc, transparent); }
         .kf-e::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.20) 50%, transparent 70%);

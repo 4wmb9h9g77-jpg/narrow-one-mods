@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Trophy Bow Switcher (Local Visual)
 // @namespace    shellne.n1.trophy-bow
-// @version      1.0.2
+// @version      1.0.3
 // @description  Switch your own bow's local visual appearance to Tournament Trophy Bows (or any official bow skin in shopConfig) on your own screen only. Never modifies server data or other players.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -317,7 +317,7 @@
       position: fixed; left: 12px; bottom: 112px; z-index: 2147482650;
       padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(250,204,21,.55);
       background: rgba(15,20,34,.85); color: #fef08a; font: 700 11px/1 system-ui,-apple-system,sans-serif;
-      letter-spacing: .6px; cursor: grab; backdrop-filter: blur(8px);
+      letter-spacing: .6px; cursor: grab;
       box-shadow: 0 4px 14px rgba(0,0,0,.45); user-select: none; touch-action: none;
     }
     #n1-tb-fab.off { border-color: rgba(148,163,184,.35); color: #cbd5e1; opacity: .75; }
@@ -326,7 +326,7 @@
       width: min(330px, calc(100vw - 24px)); max-height: min(74vh, 520px); overflow-y: auto;
       background: rgba(10,15,28,.95); color: #e2e8f0; border: 1px solid rgba(250,204,21,.4);
       border-radius: 13px; padding: 13px; font: 500 12px/1.4 system-ui,-apple-system,sans-serif;
-      box-shadow: 0 18px 46px rgba(0,0,0,.7); backdrop-filter: blur(14px); display: none;
+      box-shadow: 0 18px 46px rgba(0,0,0,.7); display: none;
     }
     #n1-tb-panel.open { display: block; }
     #n1-tb-panel .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }

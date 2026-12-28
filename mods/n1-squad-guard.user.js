@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Squad Guard
 // @namespace    shellne.n1.squad-guard
-// @version      1.2.1
+// @version      1.2.2
 // @description  Prevents squad match splits, lets you request a new squad code in-match, and can force-show squad chat.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -458,7 +458,6 @@
           border-radius: 999px;
           padding: 4px 10px;
           cursor: pointer;
-          backdrop-filter: blur(6px);
           transition: background 0.15s;
         }
         #n1-sg-pill:hover { background: rgba(30, 41, 59, 0.92); }
@@ -476,7 +475,6 @@
           border: 1px solid rgba(148, 163, 184, 0.35);
           border-radius: 10px;
           padding: 10px;
-          backdrop-filter: blur(8px);
           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         }
         #n1-sg-panel.open { display: block; }

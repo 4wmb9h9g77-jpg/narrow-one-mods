@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Mod Studio (HUD Layout & Keybind Remapper)
 // @namespace    shellne.n1.mod-studio
-// @version      1.1.1
+// @version      1.1.2
 // @description  Safely move & scale any Narrow One mod HUD (CSS translate/scale, 6px drag threshold, lock, undo, 3s capture for key-triggered UIs) and remap any mod's hotkeys at the DOM event layer. Open with Alt+U (Mac: Option+U) or Ctrl+Shift+U.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -560,7 +560,7 @@
   display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;
   background:rgba(10,16,28,.86);color:#e2f1ff;border:1px solid rgba(56,189,248,.45);
   font:600 11px/1 ui-sans-serif,system-ui,-apple-system,sans-serif;letter-spacing:.4px;
-  cursor:grab;box-shadow:0 4px 16px rgba(0,0,0,.4);backdrop-filter:blur(8px);
+  cursor:grab;box-shadow:0 4px 16px rgba(0,0,0,.4);
   user-select:none;touch-action:none;transition:border-color .15s;
 }
 #n1-studio-fab:hover{border-color:#38bdf8;}
@@ -614,7 +614,7 @@
   position:fixed;top:16px;right:16px;z-index:2147483630;width:410px;max-height:calc(100vh - 32px);
   display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
   background:rgba(10,15,26,.95);color:#e5eefc;border:1px solid rgba(56,189,248,.38);
-  box-shadow:0 16px 48px rgba(0,0,0,.62);backdrop-filter:blur(12px);
+  box-shadow:0 16px 48px rgba(0,0,0,.62);
   font:12px/1.45 ui-sans-serif,system-ui,-apple-system,sans-serif;user-select:none;
 }
 #n1-studio-root *{box-sizing:border-box;}

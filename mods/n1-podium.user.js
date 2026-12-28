@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Victory Podium
 // @namespace    shellne.n1.podium
-// @version      1.0.1
+// @version      1.0.2
 // @description  Match end ceremony: the top three appear on a podium as holograms, are revealed one by one and dance (visual only, your screen only).
 // @author       shellne
 // @match        *://narrow.one/*
@@ -460,7 +460,7 @@
     #n1pod .flash{position:absolute;inset:0;background:#fff;opacity:0}
     #n1pod .ttl{position:absolute;top:5.5%;left:0;right:0;text-align:center;letter-spacing:.5em;font-weight:700;font-size:clamp(14px,1.6vw,22px);color:#cfd8ff;text-shadow:0 0 12px #6a5cff;opacity:0;transition:opacity .6s}
     #n1pod .ttl b{display:block;letter-spacing:.18em;font-size:clamp(26px,3.4vw,48px);color:#fff;margin-top:.15em;text-shadow:0 0 18px rgba(255,211,74,.6)}
-    #n1pod .card{position:absolute;transform:translate(-50%,-100%);min-width:150px;padding:6px 14px 7px;background:linear-gradient(180deg,rgba(14,16,30,.82),rgba(8,9,18,.7));border:1px solid rgba(255,255,255,.14);border-radius:10px;backdrop-filter:blur(6px);text-align:center;opacity:0;transition:opacity .35s, transform .35s}
+    #n1pod .card{position:absolute;transform:translate(-50%,-100%);min-width:150px;padding:6px 14px 7px;background:linear-gradient(180deg,rgba(14,16,30,.82),rgba(8,9,18,.7));border:1px solid rgba(255,255,255,.14);border-radius:10px;text-align:center;opacity:0;transition:opacity .35s, transform .35s}
     #n1pod .card.on{opacity:1}
     #n1pod .card .rk{font-weight:800;font-size:13px;letter-spacing:.3em;opacity:.9}
     #n1pod .card .nm{font-weight:700;font-size:clamp(15px,1.45vw,21px);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}

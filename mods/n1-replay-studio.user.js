@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Replay Studio
 // @namespace    shellne.n1.replay-studio
-// @version      1.0.1
+// @version      1.0.2
 // @description  Serverless in-browser match recorder & spectator replay studio for Narrow One (IndexedDB + .n1replay import/export, 0.25x-4x speed, timeline seek, smooth 1st/3rd-person POV & free-cam, plus replay-only hitbox & arrow trail debug overlays).
 // @author       shellne
 // @match        *://narrow.one/*
@@ -1000,8 +1000,7 @@
       position: fixed; top: 12px; right: 14px; z-index: 2147482700;
       display: flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
       background: rgba(10,15,28,.82); color: #e2e8f0; border: 1px solid rgba(148,163,184,.35);
-      font: 700 11px/1 system-ui,-apple-system,sans-serif; letter-spacing: .7px; cursor: pointer;
-      backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0,0,0,.4); user-select: none;
+      font: 700 11px/1 system-ui,-apple-system,sans-serif; letter-spacing: .7px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4); user-select: none;
       transition: opacity .2s, padding .2s;
     }
     #n1-rep-pill.dim { opacity: .45; padding: 5px 8px; }
@@ -1013,13 +1012,12 @@
       position: fixed; right: 12px; bottom: 12px; z-index: 2147482765; display: none;
       padding: 6px 10px; border-radius: 999px; background: rgba(10,15,28,.65); color: #bae6fd;
       border: 1px solid rgba(56,189,248,.45); font: 700 11px/1 system-ui,sans-serif; cursor: pointer;
-      backdrop-filter: blur(6px);
     }
     #n1-rep-unhide.open { display: block; }
 
     #n1-rep-lib {
       position: fixed; inset: 0; z-index: 2147482750; display: none;
-      align-items: center; justify-content: center; background: rgba(4,8,18,.68); backdrop-filter: blur(6px);
+      align-items: center; justify-content: center; background: rgba(4,8,18,.68);
     }
     #n1-rep-lib.open { display: flex; }
     #n1-rep-box {
@@ -1050,8 +1048,7 @@
       position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2147482760;
       width: min(760px, calc(100vw - 20px)); display: none; flex-direction: column; gap: 7px;
       background: rgba(9,14,26,.92); color: #e2e8f0; border: 1px solid rgba(125,211,252,.38);
-      border-radius: 13px; padding: 10px 13px; font: 600 11px/1.3 system-ui,-apple-system,sans-serif;
-      backdrop-filter: blur(12px); box-shadow: 0 14px 40px rgba(0,0,0,.65); user-select: none;
+      border-radius: 13px; padding: 10px 13px; font: 600 11px/1.3 system-ui,-apple-system,sans-serif; box-shadow: 0 14px 40px rgba(0,0,0,.65); user-select: none;
     }
     #n1-rep-bar.open { display: flex; }
     #n1-rep-bar .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
@@ -1059,7 +1056,7 @@
     #n1-rep-roster {
       position: fixed; left: 12px; top: 58px; z-index: 2147482755; display: none; flex-direction: column; gap: 4px;
       width: 185px; max-height: 55vh; overflow-y: auto; padding: 8px; border-radius: 10px;
-      background: rgba(9,14,26,.82); border: 1px solid rgba(148,163,184,.28); backdrop-filter: blur(8px);
+      background: rgba(9,14,26,.82); border: 1px solid rgba(148,163,184,.28);
       font: 600 11px/1.25 system-ui,sans-serif; color: #e2e8f0;
     }
     #n1-rep-roster.open { display: flex; }

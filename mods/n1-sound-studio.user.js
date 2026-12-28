@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Sound Studio (Custom SFX & Mixer)
 // @namespace    shellne.n1.sound-studio
-// @version      1.0.0
+// @version      1.0.1
 // @description  Custom synthesized sound packs & per-event volume/pitch mixer for Narrow One (Bow Shot, Hit, Headshot, Kill with streak pitch climb, Melee Hit, Flag Events). Ultra-lightweight WebAudio, zero external files, works on PC, Mac & Mobile.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -259,7 +259,7 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(167,139,250,.55);
       background: rgba(13,15,30,.84); color: #ede9fe; font: 700 11px/1 system-ui,-apple-system,sans-serif;
-      letter-spacing: .8px; cursor: pointer; backdrop-filter: blur(8px);
+      letter-spacing: .8px; cursor: pointer;
       box-shadow: 0 4px 16px rgba(0,0,0,.45); user-select: none; -webkit-tap-highlight-color: transparent;
     }
     #n1-sfx-fab.off { opacity: .55; }
@@ -268,7 +268,7 @@
       width: min(360px, calc(100vw - 24px)); max-height: min(76vh, 580px); overflow-y: auto;
       background: rgba(11,14,28,.95); color: #e2e8f0; border: 1px solid rgba(167,139,250,.38);
       border-radius: 14px; padding: 14px; font: 500 12px/1.4 system-ui,-apple-system,sans-serif;
-      box-shadow: 0 18px 48px rgba(0,0,0,.68); backdrop-filter: blur(14px); display: none;
+      box-shadow: 0 18px 48px rgba(0,0,0,.68); display: none;
     }
     #n1-sfx-panel.open { display: block; }
     #n1-sfx-panel .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }

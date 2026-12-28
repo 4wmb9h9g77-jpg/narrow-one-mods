@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Caster HUD (Tournament & Replay Broadcast)
 // @namespace    shellne.n1.caster-hud
-// @version      1.0.1
+// @version      1.0.2
 // @description  Esports broadcast overlay for Narrow One spectators and N1 Replay Studio playback: top scoreboard with custom team names & flag status, side team rosters with avatars, live HP bars, weapon classes, K/D/F, click-to-POV switching, and broadcast event feed. Strictly disabled during live play.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -393,7 +393,7 @@
     .nc-board {
       display: grid; grid-template-columns: 150px 56px 104px 56px 150px; align-items: stretch;
       background: rgba(7,12,24,.90); border: 1px solid rgba(125,211,252,.28);
-      border-radius: 10px; overflow: hidden; backdrop-filter: blur(10px);
+      border-radius: 10px; overflow: hidden;
       box-shadow: 0 12px 34px rgba(0,0,0,.6);
     }
     .nc-tname { display: flex; align-items: center; padding: 8px 14px; font: 900 13px/1 system-ui,sans-serif; letter-spacing: 1.4px; text-transform: uppercase; }
@@ -409,7 +409,7 @@
     .nc-flags { display: flex; gap: 8px; }
     .nc-fl {
       font: 700 10px/1 system-ui,sans-serif; padding: 4px 10px; border-radius: 999px;
-      background: rgba(7,12,24,.86); border: 1px solid rgba(148,163,184,.25); backdrop-filter: blur(6px);
+      background: rgba(7,12,24,.86); border: 1px solid rgba(148,163,184,.25);
     }
     .nc-fl.blue { border-color: rgba(56,189,248,.5); color: #7dd3fc; }
     .nc-fl.red  { border-color: rgba(255,82,104,.5); color: #fda4af; }
@@ -425,7 +425,7 @@
     .nc-card {
       position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 8px; align-items: center;
       padding: 7px 9px; border-radius: 9px; background: rgba(8,14,26,.86);
-      border: 1px solid rgba(148,163,184,.22); backdrop-filter: blur(8px);
+      border: 1px solid rgba(148,163,184,.22);
       cursor: pointer; transition: transform .12s, border-color .15s, opacity .15s;
       box-shadow: 0 6px 18px rgba(0,0,0,.45);
     }
@@ -455,15 +455,14 @@
     .nc-fitem {
       font: 700 11px/1.2 system-ui,sans-serif; padding: 5px 10px; border-radius: 6px;
       background: rgba(7,12,24,.86); border-right: 3px solid var(--fc, #38bdf8);
-      color: #f1f5f9; backdrop-filter: blur(6px); box-shadow: 0 4px 12px rgba(0,0,0,.45);
+      color: #f1f5f9; box-shadow: 0 4px 12px rgba(0,0,0,.45);
     }
 
     /* Spectated Focus Card */
     .nc-focus {
       position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%);
       display: flex; align-items: center; gap: 12px; padding: 9px 16px; border-radius: 12px;
-      background: rgba(7,12,24,.90); border: 1px solid rgba(250,204,21,.45);
-      backdrop-filter: blur(10px); box-shadow: 0 12px 32px rgba(0,0,0,.55); pointer-events: none;
+      background: rgba(7,12,24,.90); border: 1px solid rgba(250,204,21,.45); box-shadow: 0 12px 32px rgba(0,0,0,.55); pointer-events: none;
     }
     .nc-focus .av { width: 40px; height: 40px; border-radius: 8px; background: #0f172a center/cover no-repeat; image-rendering: pixelated; }
     .nc-focus .fnm { font: 800 14px/1.1 system-ui,sans-serif; color: #fef08a; }
@@ -474,13 +473,13 @@
       position: fixed; left: 12px; bottom: 112px; z-index: 2147482660;
       padding: 5px 10px; border-radius: 999px; background: rgba(10,16,28,.78); color: #bae6fd;
       border: 1px solid rgba(56,189,248,.4); font: 700 10px/1 system-ui,sans-serif; letter-spacing: .8px;
-      cursor: pointer; backdrop-filter: blur(6px); user-select: none;
+      cursor: pointer; user-select: none;
     }
     #n1-caster-cfg {
       position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 2147482670;
       width: min(350px, calc(100vw - 24px)); background: rgba(10,16,28,.96); color: #e2e8f0;
       border: 1px solid rgba(56,189,248,.4); border-radius: 14px; padding: 15px; display: none;
-      font: 500 12px/1.4 system-ui,sans-serif; box-shadow: 0 22px 60px rgba(0,0,0,.75); backdrop-filter: blur(12px);
+      font: 500 12px/1.4 system-ui,sans-serif; box-shadow: 0 22px 60px rgba(0,0,0,.75);
     }
     #n1-caster-cfg.open { display: block; }
     #n1-caster-cfg .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }

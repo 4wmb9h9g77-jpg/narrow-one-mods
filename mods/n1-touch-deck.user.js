@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         N1 Touch Deck (Mobile Virtual Hotkeys)
 // @namespace    shellne.n1.touch-deck
-// @version      1.0.0
+// @version      1.0.1
 // @description  Customizable on-screen virtual hotkey buttons (Tap, Hold, or Toggle) for Narrow One on mobile/touchscreens so desktop-only mod hotkeys (Tab, G, Alt+S, L, P, etc.) work on phones and tablets.
 // @author       shellne
 // @match        *://narrow.one/*
@@ -153,7 +153,7 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(56,189,248,.5);
       background: rgba(10,16,30,.82); color: #e0f2fe; font: 700 11px/1 system-ui,-apple-system,sans-serif;
-      letter-spacing: .7px; cursor: pointer; backdrop-filter: blur(8px);
+      letter-spacing: .7px; cursor: pointer;
       box-shadow: 0 4px 14px rgba(0,0,0,.45); user-select: none; -webkit-tap-highlight-color: transparent;
     }
     #n1-td-layer { position: fixed; inset: 0; z-index: 2147482640; pointer-events: none; }
@@ -164,7 +164,7 @@
       background: rgba(11,18,34,var(--td-op, .82)); color: #f0f9ff;
       font: 800 11px/1 system-ui,-apple-system,sans-serif; letter-spacing: .6px;
       display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      box-shadow: 0 6px 18px rgba(0,0,0,.45); backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0,0,0,.45);
       -webkit-tap-highlight-color: transparent; cursor: pointer; transition: transform .08s, border-color .1s, background .1s;
     }
     .n1-td-key small { font-size: 8px; font-weight: 600; opacity: .65; text-transform: uppercase; letter-spacing: .5px; }
@@ -175,7 +175,7 @@
       width: min(340px, calc(100vw - 28px)); max-height: min(76vh, 560px); overflow-y: auto;
       background: rgba(10,15,28,.95); color: #e2e8f0; border: 1px solid rgba(56,189,248,.38);
       border-radius: 14px; padding: 14px; font: 500 12px/1.4 system-ui,-apple-system,sans-serif;
-      box-shadow: 0 18px 48px rgba(0,0,0,.68); backdrop-filter: blur(14px); display: none;
+      box-shadow: 0 18px 48px rgba(0,0,0,.68); display: none;
     }
     #n1-td-panel.open { display: block; }
     #n1-td-panel .hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
