@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         N1 Trophy Bow Switcher (Local Visual)
 // @namespace    shellne.n1.trophy-bow
-// @version      1.0.3
-// @description  Switch your own bow's local visual appearance to Tournament Trophy Bows (or any official bow skin in shopConfig) on your own screen only. Never modifies server data or other players.
+// @version      1.1.0
+// @description  Switch your own bow's local visual appearance to Tournament Trophy Bows (or any official bow skin in shopConfig) with free bow tip selection on your own screen only. Never modifies server data or other players.
 // @author       shellne
 // @match        *://narrow.one/*
 // @grant        none
@@ -109,18 +109,21 @@
   // ------------------------------------------------------------------
   const STORE_KEY = 'n1_trophy_bow_v1';
   const DEFAULTS = {
-    mode: 'off',       // 'off' | 'trophy1' | 'trophy2' | 'pelican' | 'golden' | 'custom'
+    mode: 'off',       // 'off' | 'id:...' | 'pelican' | 'golden' | 'custom'
     customHandle: '',  // skin id for custom handle
-    customTip: '',     // skin id for custom tip
+    customTip: '',     // skin id for custom tip (legacy / custom mode)
+    tipMode: 'keep',   // 'keep' (keep equipped tip, auto-mapped across classes) | 'default' (bare default tip) | '<exactTipSkinId>'
     forceAllClasses: true, // when using a mediumBow-only trophy skin, also show it on other bow classes
-    keepTip: false,    // keep your equipped bow tip alongside trophy handle
+    keepTip: true,     // legacy flag kept in sync with tipMode
   };
   let cfg;
   try { cfg = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(STORE_KEY) || '{}')); }
   catch (e) { cfg = Object.assign({}, DEFAULTS); }
+  // Migrate older configs smoothly: default to keeping the player's equipped tip instead of stripping it
+  if (!cfg.tipMode) cfg.tipMode = 'keep';
   const saveCfg = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} };
 
-  const TB = (window.__N1_TROPHY_BOW__ = { version: '1.0.1', cfg, main: null, refresh: null });
+  const TB = (window.__N1_TROPHY_BOW__ = { version: '1.1.0', cfg, main: null, refresh: null });
 
   // Catch `main` and `BowAssetLoader` at startup (even in lobby before joining a match)
   function trapProp(name, cb) {
@@ -204,6 +207,63 @@
     return { trophies, byBow };
   }
 
+  const BOW_PREFIX_RX = /^(smallBow|mediumBow|largeBow|smallCrossbow|repeatingCrossbow|largeCrossbow)/;
+
+  // Map a tip skin ID from one bow class (e.g. smallBowDragonTip) to targetBowId (e.g. mediumBowDragonTip) if available
+  function resolveTipForBow(tipSkinId, targetBowId, byBow) {
+    if (!tipSkinId) return null;
+    const tips = (byBow[targetBowId] && byBow[targetBowId].tips) || [];
+    const exact = tips.find((t) => t.id === tipSkinId);
+    if (exact) return exact.skins.slice();
+    const suffix = tipSkinId.replace(BOW_PREFIX_RX, '');
+    if (suffix && /Tip$/i.test(suffix)) {
+      const mappedId = targetBowId + suffix;
+      const mapped = tips.find((t) => t.id === mappedId);
+      if (mapped) return mapped.skins.slice();
+      if (tipSkinId.startsWith(targetBowId)) return [tipSkinId];
+    }
+    return null;
+  }
+
+  function appendChosenTip(baseSkins, targetBowId, origSkins, byBow, presetTipId) {
+    const out = baseSkins.slice();
+    const mode = cfg.tipMode || 'keep';
+    // 1. Explicit bare default tip: strip any tip skins
+    if (mode === 'default') {
+      return out.filter((s) => !/Tip$/i.test(s));
+    }
+    // 2. Explicit user-chosen tip skin (works on ANY mode: Trophy 1, Trophy 2, Pelican, Golden, Custom!)
+    if (mode !== 'keep') {
+      const stripped = out.filter((s) => !/Tip$/i.test(s));
+      const resolved = resolveTipForBow(mode, targetBowId, byBow) || (mode.startsWith(targetBowId) ? [mode] : null);
+      if (resolved) {
+        for (const s of resolved) if (!stripped.includes(s)) stripped.push(s);
+        return stripped;
+      }
+      return stripped;
+    }
+    // 3. 'keep' mode: if the preset has an official Trophy/Tournament tip in shopConfig, prefer it; otherwise preserve player's equipped tip (mapped across bow classes if needed!)
+    if (presetTipId) {
+      const pt = resolveTipForBow(presetTipId, targetBowId, byBow);
+      if (pt) {
+        for (const s of pt) if (!out.includes(s)) out.push(s);
+        return out;
+      }
+    }
+    if (Array.isArray(origSkins)) {
+      for (const s of origSkins) {
+        if (/Tip$/i.test(s) && !/DefaultTip$/i.test(s)) {
+          const mapped = resolveTipForBow(s, targetBowId, byBow);
+          if (mapped) {
+            for (const ms of mapped) if (!out.includes(ms)) out.push(ms);
+            return out;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   function resolveOverride(bowId, origSkins) {
     if (cfg.mode === 'off') return null;
     const { trophies, byBow } = listAllBowSkins();
@@ -215,45 +275,51 @@
       const targetBowId = (found && found.bowId) || 'mediumBow';
       if (bowId !== targetBowId && !cfg.forceAllClasses) return null;
       const baseSkins = (found && found.skins) ? found.skins.slice() : [targetId];
-      if (cfg.keepTip && bowId === targetBowId && Array.isArray(origSkins)) {
-        for (const s of origSkins) if (/Tip$/i.test(s) && !baseSkins.includes(s)) baseSkins.push(s);
-      }
-      return { bowId: targetBowId, skins: baseSkins };
+      // Auto-check if Narrow One ever ships a matching Tournament*Tip in shopConfig
+      const candidateTipId = /Handle$/i.test(targetId) ? targetId.replace(/Handle$/i, 'Tip') : null;
+      const hasOfficialTip = candidateTipId && byBow[targetBowId] && byBow[targetBowId].tips.some((t) => t.id === candidateTipId);
+      const finalSkins = appendChosenTip(baseSkins, targetBowId, origSkins, byBow, hasOfficialTip ? candidateTipId : null);
+      return { bowId: targetBowId, skins: finalSkins };
     }
 
     if (cfg.mode === 'pelican') {
       const list = byBow[bowId];
       const hit = list && [...list.handles, ...list.tips].find((x) => /PelicanWarrior/i.test(x.id));
       const fallback = `${bowId}PelicanWarriorHandle`;
-      return { bowId, skins: hit ? hit.skins.slice() : [fallback] };
+      const baseSkins = hit ? hit.skins.slice() : [fallback];
+      // For bows (which only have PelicanWarriorHandle), allow free/kept tip; for crossbows (which have PelicanWarriorTip), keep user handle + allow override
+      const isCrossbowTipOnly = hit && /Tip$/i.test(hit.id);
+      if (isCrossbowTipOnly) {
+        const out = [];
+        if (Array.isArray(origSkins)) {
+          for (const s of origSkins) if (!/Tip$/i.test(s)) out.push(s);
+        }
+        return { bowId, skins: appendChosenTip(out.concat(baseSkins), bowId, origSkins, byBow, hit.id) };
+      }
+      return { bowId, skins: appendChosenTip(baseSkins, bowId, origSkins, byBow, null) };
     }
 
     if (cfg.mode === 'golden') {
       const list = byBow[bowId];
-      const skins = [];
-      if (list) {
-        const h = list.handles.find((x) => /Golden/i.test(x.id));
-        const t = list.tips.find((x) => /Golden/i.test(x.id));
-        if (h) skins.push(...h.skins);
-        if (t) skins.push(...t.skins);
-      }
-      if (!skins.length) skins.push(`${bowId}GoldenHandle`, `${bowId}GoldenTip`);
-      return { bowId, skins };
+      const h = list && list.handles.find((x) => /Golden/i.test(x.id));
+      const t = list && list.tips.find((x) => /Golden/i.test(x.id));
+      const baseSkins = h ? h.skins.slice() : [`${bowId}GoldenHandle`];
+      const goldenTipId = t ? t.id : `${bowId}GoldenTip`;
+      return { bowId, skins: appendChosenTip(baseSkins, bowId, origSkins, byBow, goldenTipId) };
     }
 
     if (cfg.mode === 'custom') {
-      const skins = [];
-      if (cfg.customHandle) skins.push(cfg.customHandle);
-      if (cfg.customTip) skins.push(cfg.customTip);
-      if (!skins.length) return null;
-      // Match bowId to customHandle/customTip prefix if forceAllClasses is on
+      const baseSkins = [];
+      if (cfg.customHandle) baseSkins.push(cfg.customHandle);
       let outBowId = bowId;
-      const sample = cfg.customHandle || cfg.customTip;
-      const m = sample.match(/^(smallBow|mediumBow|largeBow|smallCrossbow|repeatingCrossbow|largeCrossbow)/);
+      const sample = cfg.customHandle || (cfg.tipMode !== 'keep' && cfg.tipMode !== 'default' ? cfg.tipMode : '') || cfg.customTip;
+      const m = sample && sample.match(BOW_PREFIX_RX);
       if (m && m[1] !== bowId) {
         if (!cfg.forceAllClasses) return null;
         outBowId = m[1];
       }
+      const skins = appendChosenTip(baseSkins, outBowId, origSkins, byBow, null);
+      if (!skins.length) return null;
       return { bowId: outBowId, skins };
     }
 
@@ -356,45 +422,86 @@
       .trim() || id;
   }
 
+  function getActiveTargetBowId(trophies, curBowId) {
+    if (cfg.mode.startsWith('id:')) {
+      const tid = cfg.mode.slice(3);
+      const found = trophies.find((t) => t.id === tid);
+      return (found && found.bowId) || 'mediumBow';
+    }
+    if (cfg.mode === 'custom' && cfg.customHandle) {
+      const m = cfg.customHandle.match(BOW_PREFIX_RX);
+      if (m) return m[1];
+    }
+    return curBowId || 'mediumBow';
+  }
+
   function renderPanel() {
     if (!panel) return;
     const { trophies, byBow } = listAllBowSkins();
     const pl = getMyPlayer();
     const curBowId = (pl && pl.bowWeapon && pl.bowWeapon.bowWeaponTypeId) || 'mediumBow';
+    const targetBowId = getActiveTargetBowId(trophies, curBowId);
 
     const allHandles = [];
-    const allTips = [];
     for (const [bid, grp] of Object.entries(byBow)) {
       for (const h of grp.handles) allHandles.push({ id: h.id, label: `[${bid}] ${prettyName(h.id)}` });
-      for (const t of grp.tips) allTips.push({ id: t.id, label: `[${bid}] ${prettyName(t.id)}` });
     }
     allHandles.sort((a, b) => a.label.localeCompare(b.label));
-    allTips.sort((a, b) => a.label.localeCompare(b.label));
+
+    // Tips for the active target bow model (e.g. all 24 mediumBow*Tip skins when using Tournament Trophy Bows)
+    const targetTips = ((byBow[targetBowId] && byBow[targetBowId].tips) || [])
+      .map((t) => ({ id: t.id, label: prettyName(t.id) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+
+    // Quick favorite tip presets for 1-click pairing with Trophy Bows
+    const quickTipSuffixes = [
+      { id: 'keep', label: 'My Equipped' },
+      { suffix: 'GoldenTip', label: 'Golden' },
+      { suffix: 'LostCrownTip', label: 'Lost Crown' },
+      { suffix: 'DragonTip', label: 'Dragon' },
+      { suffix: 'SamuraiTip', label: 'Samurai' },
+      { id: 'default', label: 'Bare Default' },
+    ];
+    const quickTips = quickTipSuffixes.map((q) => {
+      if (q.id) return q;
+      const tid = targetBowId + q.suffix;
+      return { id: tid, label: q.label };
+    });
+
+    const activeTipMode = cfg.tipMode || 'keep';
 
     panel.innerHTML = `
       <div class="hdr">
-        <span class="title">🏆 TROPHY BOW SWITCHER</span>
-        <button class="chip" id="tb-x">✕</button>
+        <span class="title">TROPHY BOW SWITCHER</span>
+        <button class="chip" id="tb-x">X</button>
       </div>
 
       <div class="sec">Trophy &amp; Exclusive Bows</div>
       <div class="chips" id="tb-modes">
         <button class="chip ${cfg.mode === 'off' ? 'act' : ''}" data-m="off">Off (Original)</button>
-        ${trophies.map((t) => `<button class="chip ${cfg.mode === 'id:' + t.id ? 'act' : ''}" data-m="id:${t.id}">🏆 ${prettyName(t.id)}</button>`).join('')}
+        ${trophies.map((t) => `<button class="chip ${cfg.mode === 'id:' + t.id ? 'act' : ''}" data-m="id:${t.id}">${prettyName(t.id)}</button>`).join('')}
         <button class="chip ${cfg.mode === 'pelican' ? 'act' : ''}" data-m="pelican">Pelican Warrior</button>
         <button class="chip ${cfg.mode === 'golden' ? 'act' : ''}" data-m="golden">Golden Bow</button>
         <button class="chip ${cfg.mode === 'custom' ? 'act' : ''}" data-m="custom">Custom Any Skin</button>
       </div>
 
       <div id="tb-custom-box" style="display:${cfg.mode === 'custom' ? 'block' : 'none'};margin-top:8px">
-        <div class="sec">Custom Bow Skin (${curBowId})</div>
+        <div class="sec">Custom Bow Handle (${curBowId})</div>
         <select id="tb-ch">
           <option value="">(None / Default Handle)</option>
           ${allHandles.map((x) => `<option value="${x.id}"${cfg.customHandle === x.id ? ' selected' : ''}>${x.label}</option>`).join('')}
         </select>
+      </div>
+
+      <div id="tb-tip-box" style="display:${cfg.mode === 'off' ? 'none' : 'block'};margin-top:10px">
+        <div class="sec">Bow Tip (Free Choice · ${targetBowId})</div>
+        <div class="chips" style="margin-bottom:6px">
+          ${quickTips.map((q) => `<button class="chip ${activeTipMode === q.id ? 'act' : ''}" data-tip="${q.id}">${q.label}</button>`).join('')}
+        </div>
         <select id="tb-ct">
-          <option value="">(None / Default Tip)</option>
-          ${allTips.map((x) => `<option value="${x.id}"${cfg.customTip === x.id ? ' selected' : ''}>${x.label}</option>`).join('')}
+          <option value="keep"${activeTipMode === 'keep' ? ' selected' : ''}>Keep My Equipped Tip (Auto-Match)</option>
+          <option value="default"${activeTipMode === 'default' ? ' selected' : ''}>Bare Default Tip</option>
+          ${targetTips.map((x) => `<option value="${x.id}"${activeTipMode === x.id ? ' selected' : ''}>${x.label}</option>`).join('')}
         </select>
       </div>
 
@@ -402,12 +509,8 @@
         <span>Apply to all bow classes</span>
         <button class="chip ${cfg.forceAllClasses ? 'act' : ''}" id="tb-all">${cfg.forceAllClasses ? 'ON' : 'OFF'}</button>
       </div>
-      <div class="row">
-        <span>Keep my equipped bow tip</span>
-        <button class="chip ${cfg.keepTip ? 'act' : ''}" id="tb-tip">${cfg.keepTip ? 'ON' : 'OFF'}</button>
-      </div>
-      <div class="hint" id="tb-status" style="color:#93c5fd">${getMyPlayer() && getMyPlayer().bowWeapon ? `Status: Live (${curBowId}) · ${cfg.mode === 'off' ? 'Original' : 'Override active'}` : (getMain() ? 'Status: Engine ready — spawn in a match to see your bow' : 'Status: Waiting for game engine...')}</div>
-      <div class="hint">Local visual only (your screen only; never sent to server). Drag button to move (resets on reload). Hotkey: Alt+B / Ctrl+Shift+B.</div>
+      <div class="hint" id="tb-status" style="color:#52f0f0">${getMyPlayer() && getMyPlayer().bowWeapon ? `Status: Live (${curBowId}) · ${cfg.mode === 'off' ? 'Original' : 'Override active'}` : (getMain() ? 'Status: Engine ready — spawn in a match to see your bow' : 'Status: Waiting for game engine...')}</div>
+      <div class="hint">Note: Official Narrow One has Trophy Handles only (no Trophy Tip exists), so you can freely keep your equipped tip or pick any tip above. Local visual only. Hotkey: Alt+B / Ctrl+Shift+B.</div>
     `;
 
     panel.querySelector('#tb-x').onclick = () => togglePanel(false);
@@ -420,11 +523,25 @@
         renderPanel();
       };
     });
+    panel.querySelectorAll('[data-tip]').forEach((b) => {
+      b.onclick = () => {
+        cfg.tipMode = b.dataset.tip;
+        cfg.keepTip = cfg.tipMode === 'keep';
+        saveCfg();
+        applyNow();
+        renderPanel();
+      };
+    });
     const ch = panel.querySelector('#tb-ch'), ct = panel.querySelector('#tb-ct');
-    if (ch) ch.onchange = (e) => { cfg.customHandle = e.target.value; saveCfg(); applyNow(); };
-    if (ct) ct.onchange = (e) => { cfg.customTip = e.target.value; saveCfg(); applyNow(); };
+    if (ch) ch.onchange = (e) => { cfg.customHandle = e.target.value; saveCfg(); applyNow(); renderPanel(); };
+    if (ct) ct.onchange = (e) => {
+      cfg.tipMode = e.target.value || 'keep';
+      cfg.keepTip = cfg.tipMode === 'keep';
+      saveCfg();
+      applyNow();
+      renderPanel();
+    };
     panel.querySelector('#tb-all').onclick = () => { cfg.forceAllClasses = !cfg.forceAllClasses; saveCfg(); applyNow(); renderPanel(); };
-    panel.querySelector('#tb-tip').onclick = () => { cfg.keepTip = !cfg.keepTip; saveCfg(); applyNow(); renderPanel(); };
   }
 
   function togglePanel(force) {
@@ -441,7 +558,7 @@
     if (document.getElementById('n1-tb-fab')) return;
     fab = document.createElement('button');
     fab.id = 'n1-tb-fab';
-    fab.textContent = '🏆 BOW';
+    fab.textContent = 'BOW';
     fab.classList.toggle('off', cfg.mode === 'off');
     fab.title = 'Trophy Bow Switcher (Alt+B / Ctrl+Shift+B) — Drag to move (resets on reload)';
 
