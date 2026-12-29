@@ -380,7 +380,7 @@
   // ------------------------------------------------------------------
   H.style('n1-tb-css', `
     #n1-tb-fab {
-      position: fixed; left: 12px; bottom: 112px; z-index: 2147482650;
+      position: fixed; left: 12px; bottom: 136px; z-index: 2147482650;
       padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(250,204,21,.55);
       background: rgba(15,20,34,.85); color: #fef08a; font: 700 11px/1 system-ui,-apple-system,sans-serif;
       letter-spacing: .6px; cursor: grab;
@@ -388,7 +388,7 @@
     }
     #n1-tb-fab.off { border-color: rgba(148,163,184,.35); color: #cbd5e1; opacity: .75; }
     #n1-tb-panel {
-      position: fixed; left: 12px; bottom: 152px; z-index: 2147482651;
+      position: fixed; left: 12px; bottom: 176px; z-index: 2147482651;
       width: min(330px, calc(100vw - 24px)); max-height: min(74vh, 520px); overflow-y: auto;
       background: rgba(10,15,28,.95); color: #e2e8f0; border: 1px solid rgba(250,204,21,.4);
       border-radius: 13px; padding: 13px; font: 500 12px/1.4 system-ui,-apple-system,sans-serif;
